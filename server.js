@@ -8,20 +8,66 @@ const cors       = require('cors');
 const helmet     = require('helmet');
 const morgan     = require('morgan');
 const compression = require('compression');
+const cookieParser = require('cookie-parser');
 const path       = require('path');
+
+const db = require('./db/database');
+require('./db/admin-schema')(db);
 
 const app  = express();
 const PORT = process.env.PORT || 5000;
 
 // ── Middleware ────────────────────────────────────────────────
+app.set('trust proxy', 1);
 app.use(compression());
-app.use(cors());
+
+// CORS: restrict to an explicit allowlist when credentials are involved.
+// Same-origin requests (admin SPA, public dashboard) never trigger CORS at all,
+// so we only need to enumerate trusted external origins. By default we allow
+// the Replit dev domain (if set) plus anything in CORS_ORIGINS (comma list).
+const corsAllowlist = new Set(
+  (process.env.CORS_ORIGINS || '')
+    .split(',').map(s => s.trim()).filter(Boolean)
+);
+if (process.env.REPLIT_DEV_DOMAIN) corsAllowlist.add(`https://${process.env.REPLIT_DEV_DOMAIN}`);
+app.use(cors({
+  origin(origin, cb) {
+    // Allow same-origin / curl / server-to-server (no Origin header)
+    if (!origin) return cb(null, true);
+    if (corsAllowlist.has(origin)) return cb(null, true);
+    return cb(null, false); // reject without throwing
+  },
+  credentials: true,
+}));
+
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(morgan('dev'));
-app.use(express.json());
+app.use(cookieParser());
+app.use(express.json({ limit: '2mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
-// ── API Routes ────────────────────────────────────────────────
+// ── Admin API (auth-gated) ────────────────────────────────────
+app.use('/api/admin', require('./routes/admin'));
+
+// ── Legacy public API: READ-ONLY. All writes have been migrated to
+//    /api/admin/resources/* which enforces auth, RBAC, CSRF and audit.
+//    Reject any non-GET/HEAD/OPTIONS on these paths so legacy mutation
+//    endpoints can't be reached without authentication.
+const LEGACY_READONLY = ['/api/brands','/api/deals','/api/deliverables','/api/payments','/api/obligations'];
+app.use((req, res, next) => {
+  if (LEGACY_READONLY.some(p => req.path === p || req.path.startsWith(p + '/'))) {
+    const m = req.method.toUpperCase();
+    if (m !== 'GET' && m !== 'HEAD' && m !== 'OPTIONS') {
+      return res.status(405).json({
+        error: 'method_not_allowed',
+        message: 'Legacy public endpoint is read-only. Use /api/admin/resources/* (authenticated) for writes.',
+      });
+    }
+  }
+  next();
+});
+
+// ── Public API Routes (reads only — see middleware above) ─────
 app.use('/api/brands',       require('./routes/brands'));
 app.use('/api/deals',        require('./routes/deals'));
 app.use('/api/deliverables', require('./routes/deliverables'));
@@ -38,7 +84,12 @@ app.get('/api/health', (req, res) => {
 // rollups: revenue totals, ROI, reach concentration, revshare collection, and
 // legacy CRM stats). Mounted above via app.use('/api', require('./routes/dashboard')).
 
-// ── Catch-all → SPA ──────────────────────────────────────────
+// ── Admin SPA ────────────────────────────────────────────────
+app.get(['/admin', '/admin/*'], (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'admin', 'index.html'));
+});
+
+// ── Catch-all → public SPA ───────────────────────────────────
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
