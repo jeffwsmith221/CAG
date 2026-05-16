@@ -27,24 +27,16 @@ app.use('/api/deals',        require('./routes/deals'));
 app.use('/api/deliverables', require('./routes/deliverables'));
 app.use('/api/payments',     require('./routes/payments'));
 app.use('/api/obligations',  require('./routes/obligations'));
+app.use('/api',              require('./routes/dashboard'));
 
 // ── Health / summary ─────────────────────────────────────────
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', version: '2.0.0', timestamp: new Date().toISOString() });
 });
 
-app.get('/api/summary', (req, res) => {
-  try {
-    const db = require('./db/database');
-    const totalBrands       = db.prepare('SELECT COUNT(*) as n FROM brands').get().n;
-    const pipeline          = db.prepare("SELECT status, COUNT(*) as count, SUM(total_value) as value FROM deals GROUP BY status").all();
-    const paidYTD           = db.prepare("SELECT COALESCE(SUM(amount_received),0) as total FROM payments WHERE status='paid' AND paid_date >= date('now','start of year')").get().total;
-    const outstanding       = db.prepare("SELECT COALESCE(SUM(amount),0) as total FROM payments WHERE status != 'paid'").get().total;
-    const overdueDeliverables = db.prepare("SELECT COUNT(*) as n FROM deliverables WHERE status='pending' AND due_date < date('now')").get().n;
-    const pendingObligations  = db.prepare("SELECT COALESCE(SUM(amount_owed),0) as total FROM revenue_obligations WHERE status='pending'").get().total;
-    res.json({ totalBrands, pipeline, paidYTD, outstanding, overdueDeliverables, pendingObligations });
-  } catch (e) { res.status(500).json({ error: e.message }); }
-});
+// /api/summary is now served by routes/dashboard.js (returns server-side derived
+// rollups: revenue totals, ROI, reach concentration, revshare collection, and
+// legacy CRM stats). Mounted above via app.use('/api', require('./routes/dashboard')).
 
 // ── Catch-all → SPA ──────────────────────────────────────────
 app.get('*', (req, res) => {

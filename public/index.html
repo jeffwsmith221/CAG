@@ -522,11 +522,8 @@ input[type=range]{width:100%;accent-color:var(--red);cursor:pointer}
   <div class="ey">Digital Monetization</div>
   <div class="pgt">Fan Tokens & Collectibles</div>
   <div class="pgs">Platform-agnostic revenue stream. Token utility is distributed across all platforms. 9-month legal runway required.</div>
-  <div class="kpi-grid">
-    <div class="kpi3"><div class="kpi3-accent" style="background:var(--pu)"></div><div class="kpi3-hdr"><span class="kpi3-label">Token Launch Net Y1</span></div><div class="kpi3-cols"><div class="kpi3-col"><div class="kpi3-col-label cl-base">Baseline</div><div class="kpi3-val">€900K</div></div><div class="kpi3-col"><div class="kpi3-col-label cl-curr">YTD</div><div class="kpi3-val">€0</div></div><div class="kpi3-col"><div class="kpi3-col-label cl-str">Stretch</div><div class="kpi3-val">€1.94M</div></div></div></div>
-    <div class="kpi3"><div class="kpi3-accent" style="background:var(--gn)"></div><div class="kpi3-hdr"><span class="kpi3-label">Collectibles (Sorare+)</span></div><div class="kpi3-cols"><div class="kpi3-col"><div class="kpi3-col-label cl-base">Baseline</div><div class="kpi3-val">€500K</div></div><div class="kpi3-col"><div class="kpi3-col-label cl-curr">YTD</div><div class="kpi3-val">€0</div></div><div class="kpi3-col"><div class="kpi3-col-label cl-str">Stretch</div><div class="kpi3-val">€700K</div></div></div></div>
-    <div class="kpi3"><div class="kpi3-accent" style="background:var(--or)"></div><div class="kpi3-hdr"><span class="kpi3-label">Legal Timeline Risk</span></div><div class="kpi3-cols"><div class="kpi3-col"><div class="kpi3-col-label cl-base">Est. time</div><div class="kpi3-val">9 mo</div></div><div class="kpi3-col"><div class="kpi3-col-label cl-curr">Progress</div><div class="kpi3-val">0%</div></div><div class="kpi3-col"><div class="kpi3-col-label cl-str">Legal cost</div><div class="kpi3-val">€260K</div></div></div></div>
-  </div>
+  <div class="kpi-grid" id="ft-kpis"></div>
+  <div class="lu" data-section="fan_token_kpis" style="font-size:9px;color:var(--t3);margin-top:8px;text-align:right"></div>
 </div>
 
 <!-- CHINA -->
@@ -534,18 +531,10 @@ input[type=range]{width:100%;accent-color:var(--red);cursor:pointer}
   <div class="ey">Platform Plays — Chinese Market</div>
   <div class="pgt">China Market — Weibo · Douyin · WeChat · RED · Bilibili</div>
   <div class="pgs">Cagliari is 6.6× ahead of Series A peers on Weibo. Douyin has zero presence — launch immediately. Same Baseline / YTD / Stretch structure.</div>
-  <div class="kpi-grid">
-    <div class="kpi3"><div class="kpi3-accent" style="background:#E6162D"></div><div class="kpi3-hdr"><span class="kpi3-label">Weibo</span></div><div class="kpi3-cols"><div class="kpi3-col"><div class="kpi3-col-label cl-base">Baseline</div><div class="kpi3-val">600K</div></div><div class="kpi3-col"><div class="kpi3-col-label cl-curr">Now</div><div class="kpi3-val">331K</div><div class="kpi3-sub">6.6× peer avg</div></div><div class="kpi3-col"><div class="kpi3-col-label cl-str">Stretch</div><div class="kpi3-val">900K</div></div></div></div>
-    <div class="kpi3"><div class="kpi3-accent" style="background:#69C9D0"></div><div class="kpi3-hdr"><span class="kpi3-label">Douyin</span></div><div class="kpi3-cols"><div class="kpi3-col"><div class="kpi3-col-label cl-base">Baseline</div><div class="kpi3-val">250K</div></div><div class="kpi3-col"><div class="kpi3-col-label cl-curr">Now</div><div class="kpi3-val">0</div><div class="kpi3-sub">No presence</div></div><div class="kpi3-col"><div class="kpi3-col-label cl-str">Stretch</div><div class="kpi3-val">500K</div></div></div></div>
-    <div class="kpi3"><div class="kpi3-accent" style="background:var(--gn)"></div><div class="kpi3-hdr"><span class="kpi3-label">China Revenue Y1</span></div><div class="kpi3-cols"><div class="kpi3-col"><div class="kpi3-col-label cl-base">Baseline</div><div class="kpi3-val">€600K</div></div><div class="kpi3-col"><div class="kpi3-col-label cl-curr">YTD</div><div class="kpi3-val">€0</div></div><div class="kpi3-col"><div class="kpi3-col-label cl-str">Stretch</div><div class="kpi3-val">€1M</div></div></div></div>
+  <div class="kpi-grid" id="ch-kpis"></div>
+  <div class="sb"><div class="st">Chinese platform presence</div><table class="dt"><thead><tr><th>Platform</th><th>MAU</th><th class="cl-base">Baseline</th><th class="cl-curr">Current</th><th class="cl-str">Stretch</th><th>Revenue Model</th><th>Priority</th></tr></thead><tbody id="ch-rows"></tbody></table>
+    <div class="lu" data-section="china_platforms" style="font-size:9px;color:var(--t3);margin-top:8px;text-align:right"></div>
   </div>
-  <div class="sb"><div class="st">Chinese platform presence</div><table class="dt"><thead><tr><th>Platform</th><th>MAU</th><th class="cl-base">Baseline</th><th class="cl-curr">Current</th><th class="cl-str">Stretch</th><th>Revenue Model</th><th>Priority</th></tr></thead><tbody>
-    <tr><td><strong>Weibo 微博</strong></td><td>450M</td><td class="blc">600K</td><td class="gnc">331K ✓</td><td class="orc">900K</td><td>Sponsor posts, ad share</td><td><span class="tag tg">Scale now</span></td></tr>
-    <tr><td><strong>Douyin 抖音</strong></td><td>700M</td><td class="blc">250K by M6</td><td class="rdc">0 — launch</td><td class="orc">500K</td><td>Creator fund</td><td><span class="tag tr">Day 1</span></td></tr>
-    <tr><td><strong>WeChat 微信</strong></td><td>1.3B</td><td class="blc">10K Official Acct</td><td class="gnc">0</td><td class="orc">50K</td><td>Mini-store, sponsor</td><td><span class="tag to">Month 3</span></td></tr>
-    <tr><td><strong>RED 小红书</strong></td><td>300M</td><td class="blc">50K</td><td class="gnc">0</td><td class="orc">150K</td><td>Lifestyle, brand deals</td><td><span class="tag to">Month 4</span></td></tr>
-    <tr><td><strong>Bilibili 哔哩哔哩</strong></td><td>340M</td><td class="blc">30K</td><td class="gnc">0</td><td class="orc">80K</td><td>Long-form documentary</td><td><span class="tag tp">Month 6</span></td></tr>
-  </tbody></table></div>
 </div>
 
 <!-- REVENUE SHARE -->
@@ -584,12 +573,8 @@ input[type=range]{width:100%;accent-color:var(--red);cursor:pointer}
     </div>
   </div>
   <div class="sb"><div class="st">Risk matrix</div>
-    <div class="risk-grid">
-      <div class="risk-card risk-h"><div style="font-size:8px;color:var(--red);font-weight:700;margin-bottom:4px">HIGH</div><div style="font-size:12px;font-weight:600;color:var(--tx);margin-bottom:3px">Yerry Mina transfers</div><div style="font-size:10px;color:var(--t2);line-height:1.5">46% of squad reach. Cuts IP revenue ~€200K. Mitigation: lock image-rights pool via WF-04, diversify Tier 1 to 5 players ASAP.</div></div>
-      <div class="risk-card risk-h"><div style="font-size:8px;color:var(--red);font-weight:700;margin-bottom:4px">HIGH</div><div style="font-size:12px;font-weight:600;color:var(--tx);margin-bottom:3px">Token regulatory action (CONSOB/MiCA)</div><div style="font-size:10px;color:var(--t2);line-height:1.5">Italy DLT framework active. Mitigation: conservative structure, WF-13 compliance gates, 7-year audit trail.</div></div>
-      <div class="risk-card risk-m"><div style="font-size:8px;color:var(--go);font-weight:700;margin-bottom:4px">MEDIUM</div><div style="font-size:12px;font-weight:600;color:var(--tx);margin-bottom:3px">Player non-cooperation on addendum</div><div style="font-size:10px;color:var(--t2);line-height:1.5">Most likely risk. Revenue share is the incentive. WF-02 flags drift 48hr before breach. Player Council keeps agents aligned.</div></div>
-      <div class="risk-card risk-m"><div style="font-size:8px;color:var(--go);font-weight:700;margin-bottom:4px">MEDIUM</div><div style="font-size:12px;font-weight:600;color:var(--tx);margin-bottom:3px">Relegation from Serie A</div><div style="font-size:10px;color:var(--t2);line-height:1.5">CPMs fall, deals re-priced. All series contracts contain 30% rebate clause if relegated. Drop culture + player IP hold value.</div></div>
-    </div>
+    <div class="risk-grid" id="risk-cards"></div>
+    <div class="lu" data-section="risks" style="font-size:9px;color:var(--t3);margin-top:8px;text-align:right"></div>
   </div>
 </div>
 
@@ -598,253 +583,37 @@ input[type=range]{width:100%;accent-color:var(--red);cursor:pointer}
   <div class="ey">AI Execution Layer</div>
   <div class="pgt">DAIS Workflow Catalogue — 16 Workflows</div>
   <div class="pgs">15 core workflows + WF-16 Player Posting Permissions (new — major product scope, flagged). Platform filter highlights workflows relevant to the selected platform.</div>
-  <div class="kpi-grid">
-    <div class="kpi3"><div class="kpi3-accent" style="background:var(--pu)"></div><div class="kpi3-hdr"><span class="kpi3-label">Total Workflows</span></div><div class="kpi3-cols"><div class="kpi3-col"><div class="kpi3-col-label cl-base">Planned</div><div class="kpi3-val">16</div></div><div class="kpi3-col"><div class="kpi3-col-label cl-curr">Live</div><div class="kpi3-val">0</div></div><div class="kpi3-col"><div class="kpi3-col-label cl-str">Target</div><div class="kpi3-val">16</div></div></div></div>
-    <div class="kpi3"><div class="kpi3-accent" style="background:var(--gn)"></div><div class="kpi3-hdr"><span class="kpi3-label">DAIS Investment Y1</span></div><div class="kpi3-cols"><div class="kpi3-col"><div class="kpi3-col-label cl-base">Budget</div><div class="kpi3-val">€300K</div></div><div class="kpi3-col"><div class="kpi3-col-label cl-curr">Spent</div><div class="kpi3-val">€0</div></div><div class="kpi3-col"><div class="kpi3-col-label cl-str">Labor saved</div><div class="kpi3-val">€250K</div></div></div></div>
-    <div class="kpi3"><div class="kpi3-accent" style="background:var(--or)"></div><div class="kpi3-hdr"><span class="kpi3-label">WF-16 Scope Flag</span></div><div class="kpi3-cols"><div class="kpi3-col"><div class="kpi3-col-label cl-str">Build cost</div><div class="kpi3-val">€45K</div></div><div class="kpi3-col"><div class="kpi3-col-label cl-curr">ETA</div><div class="kpi3-val">Month 6+</div></div><div class="kpi3-col"><div class="kpi3-col-label cl-base">Engineering</div><div class="kpi3-val">3–4 mo</div></div></div></div>
-  </div>
+  <div class="kpi-grid" id="dais-kpis"></div>
   <div class="wf-grid" id="wf-grid"></div>
+  <div class="lu" data-section="kpi_targets" style="font-size:9px;color:var(--t3);margin-top:8px;text-align:right"></div>
 </div>
 
 </div><!-- /main -->
 
 <script>
 // ═══════════════════════ PLATFORM DATA ═══════════════════════
-const PLATFORM_DATA = {
-  all: {
-    label:'All Platforms', icon:'🌐', accent:'#C8102E',
-    y1_base:7070000, y1_ytd:0, y1_str:13050000,
-    y2_base:14670000,
-    followers_base:'4.1M target', followers_curr:'2.41M', followers_str:'4.1M+',
-    eng_base:'3.5–4%', eng_curr:'2.4%', eng_str:'5.5%',
-    reach_base:'9M–10M squad', reach_curr:'7.02M', reach_str:'12M',
-    china_base:'600K Weibo', china_curr:'331K', china_str:'900K',
-  },
-  instagram: {
-    label:'Instagram', icon:'📸', accent:'#E1306C',
-    y1_base:963000, y1_ytd:0, y1_str:1838000,
-    y2_base:1700000,
-    followers_base:'888K', followers_curr:'552K', followers_str:'1.24M',
-    eng_base:'3.5%', eng_curr:'~2.5%', eng_str:'5.5%',
-    reach_base:'888K', reach_curr:'552K', reach_str:'1.24M',
-    china_base:'N/A', china_curr:'N/A', china_str:'N/A',
-  },
-  tiktok: {
-    label:'TikTok', icon:'📱', accent:'#C8102E',
-    y1_base:553000, y1_ytd:0, y1_str:880000,
-    y2_base:960000,
-    followers_base:'750K', followers_curr:'373.5K', followers_str:'1.02M',
-    eng_base:'5–7%', eng_curr:'~7M likes', eng_str:'9%+',
-    reach_base:'750K', reach_curr:'373.5K', reach_str:'1.02M',
-    china_base:'N/A', china_curr:'N/A', china_str:'N/A',
-  },
-  youtube: {
-    label:'YouTube', icon:'▶️', accent:'#FF0000',
-    y1_base:123000, y1_ytd:0, y1_str:221000,
-    y2_base:248000,
-    followers_base:'148K subs', followers_curr:'74.1K', followers_str:'207K',
-    eng_base:'3–5%', eng_curr:'23.3M total views', eng_str:'5%+',
-    reach_base:'148K subs', reach_curr:'74.1K', reach_str:'207K',
-    china_base:'N/A', china_curr:'N/A', china_str:'N/A',
-  },
-  facebook: {
-    label:'Facebook', icon:'📘', accent:'#1877F2',
-    y1_base:424000, y1_ytd:0, y1_str:733000,
-    y2_base:710000,
-    followers_base:'650K', followers_curr:'506.5K', followers_str:'827K',
-    eng_base:'3.75%', eng_curr:'19,019 talking', eng_str:'5%+',
-    reach_base:'650K', reach_curr:'506.5K', reach_str:'827K',
-    china_base:'N/A', china_curr:'N/A', china_str:'N/A',
-  },
-  x: {
-    label:'X / Twitter', icon:'𝕏', accent:'#444',
-    y1_base:45000, y1_ytd:0, y1_str:90000,
-    y2_base:80000,
-    followers_base:'420K', followers_curr:'364K', followers_str:'590K',
-    eng_base:'1–2%', eng_curr:'38.2K posts', eng_str:'3%',
-    reach_base:'420K', reach_curr:'364K', reach_str:'590K',
-    china_base:'N/A', china_curr:'N/A', china_str:'N/A',
-  },
-  weibo: {
-    label:'Weibo', icon:'微博', accent:'#E6162D',
-    y1_base:600000, y1_ytd:0, y1_str:1000000,
-    y2_base:900000,
-    followers_base:'600K', followers_curr:'331K', followers_str:'900K',
-    eng_base:'3–6%', eng_curr:'331K', eng_str:'7%',
-    reach_base:'600K', reach_curr:'331K', reach_str:'900K',
-    china_base:'600K', china_curr:'331K', china_str:'900K',
-  },
-  douyin: {
-    label:'Douyin', icon:'抖音', accent:'#69C9D0',
-    y1_base:0, y1_ytd:0, y1_str:200000,
-    y2_base:300000,
-    followers_base:'250K by M6', followers_curr:'0 — not launched', followers_str:'500K',
-    eng_base:'N/A', eng_curr:'No account', eng_str:'8%+',
-    reach_base:'250K', reach_curr:'0', reach_str:'500K',
-    china_base:'250K', china_curr:'0', china_str:'500K',
-  },
-};
+let PLATFORM_DATA = {};
 
 // ═══════════════════════ REVENUE STREAMS BY PLATFORM ═══════════════════════
-const ALL_STREAMS = [
-  { label:'Sponsored Series (8)', platforms:['instagram','tiktok','youtube','facebook','x'], base:1680000, ytd:0, str:2940000, y2:2940000 },
-  { label:'Match-day Takeovers', platforms:['instagram','tiktok','youtube','facebook'], base:660000, ytd:0, str:1125000, y2:1125000 },
-  { label:'DTC Merch / Social Shops', platforms:['tiktok','instagram','facebook','weibo'], base:2800000, ytd:0, str:5500000, y2:5200000 },
-  { label:'Programmatic Inventory', platforms:['youtube','facebook','instagram','weibo'], base:600000, ytd:0, str:950000, y2:1100000 },
-  { label:'Player/Coach IP (club share)', platforms:['instagram','tiktok','youtube','facebook','x'], base:650000, ytd:0, str:850000, y2:1200000 },
-  { label:'Fan Tokens & Collectibles', platforms:['instagram','tiktok','x'], base:900000, ytd:0, str:2500000, y2:1200000 },
-  { label:'Creator Programs (YT/TT/FB)', platforms:['youtube','tiktok','facebook','instagram'], base:87000, ytd:0, str:97800, y2:142000 },
-  { label:'Subscriptions & Memberships', platforms:['youtube','instagram','facebook'], base:65000, ytd:0, str:65000, y2:115000 },
-  { label:'China Market (Weibo+Douyin)', platforms:['weibo','douyin'], base:600000, ytd:0, str:800000, y2:900000 },
-];
+let ALL_STREAMS = [];
 
 // ═══════════════════════ CREATOR PROGRAMS BY PLATFORM ═══════════════════════
-const CREATOR_PROGRAMS = [
-  { platform:'youtube', program:'AdSense (YPP)', rate:'€18–25 CPM', base_mo:1050, base_yr:12600, ytd:0, str_yr:21000 },
-  { platform:'youtube', program:'Super Thanks/Chat', rate:'per event', base_mo:400, base_yr:4800, ytd:0, str_yr:8400 },
-  { platform:'youtube', program:'Content ID royalties', rate:'fan usage', base_mo:400, base_yr:4800, ytd:0, str_yr:8400 },
-  { platform:'tiktok', program:'Pulse Program', rate:'€2–4/1K views', base_mo:2000, base_yr:24000, ytd:0, str_yr:38400 },
-  { platform:'tiktok', program:'Creativity Program', rate:'€0.40–1.00/1K', base_mo:1000, base_yr:12000, ytd:0, str_yr:19200 },
-  { platform:'tiktok', program:'LIVE Gifts', rate:'€0.05/diamond', base_mo:300, base_yr:3600, ytd:0, str_yr:6000 },
-  { platform:'facebook', program:'In-Stream Ads', rate:'€8.75–10/1K', base_mo:1500, base_yr:18000, ytd:0, str_yr:28800 },
-  { platform:'facebook', program:'Stars (Lives)', rate:'€0.01/Star', base_mo:300, base_yr:3600, ytd:0, str_yr:6000 },
-  { platform:'instagram', program:'Content Monetization', rate:'€0.05–0.60/1K', base_mo:300, base_yr:3600, ytd:0, str_yr:6000 },
-];
+let CREATOR_PROGRAMS = [];
 
 // ═══════════════════════ DROPS BY PRIMARY PLATFORM ═══════════════════════
-const DROPS = [
-  { n:1, name:'Season opener hype', month:'Jul', plat:'tiktok', base:180000, ytd:0, str:280000 },
-  { n:2, name:"'La Muralla' — Mina capsule", month:'Aug', plat:'all', base:280000, ytd:0, str:450000 },
-  { n:3, name:'Sardinia Heritage', month:'Aug', plat:'instagram', base:120000, ytd:0, str:180000 },
-  { n:4, name:'Derby limited drop', month:'Sep', plat:'tiktok', base:200000, ytd:0, str:320000 },
-  { n:5, name:"'Il Gallo' — Belotti capsule", month:'Sep', plat:'all', base:220000, ytd:0, str:360000 },
-  { n:6, name:'Away kit drop', month:'Oct', plat:'tiktok', base:140000, ytd:0, str:220000 },
-  { n:7, name:"'Hilal' — Kılıçsoy Türkiye ed.", month:'Oct', plat:'all', base:180000, ytd:0, str:280000 },
-  { n:8, name:'Singles Day China (11/11)', month:'Nov', plat:'weibo', base:160000, ytd:0, str:260000 },
-  { n:9, name:"'94' — Esposito Naples ed.", month:'Nov', plat:'all', base:150000, ytd:0, str:240000 },
-  { n:10, name:'Christmas capsule', month:'Dec', plat:'all', base:220000, ytd:0, str:360000 },
-  { n:11, name:'Chinese New Year drop', month:'Jan', plat:'weibo', base:140000, ytd:0, str:220000 },
-  { n:12, name:"Valentine's limited", month:'Feb', plat:'instagram', base:100000, ytd:0, str:160000 },
-  { n:13, name:'Promotion push / playoff', month:'Apr', plat:'all', base:160000, ytd:0, str:260000 },
-  { n:14, name:'End-of-season Sardinia ed.', month:'Jun', plat:'all', base:180000, ytd:0, str:280000 },
-];
+let DROPS = [];
 
 // ═══════════════════════ SPONSORSHIP DEALS BY PLATFORM ═══════════════════════
-const SPONSOR_DEALS = [
-  { name:'Sponsored series (6ep)', platforms:['instagram','tiktok','youtube'], base:1680000, ytd:0, str:2940000, y2:2940000 },
-  { name:'Match-day takeovers', platforms:['instagram','tiktok','facebook','youtube'], base:660000, ytd:0, str:1125000, y2:1125000 },
-  { name:'Goal celebration sponsor', platforms:['tiktok','instagram'], base:350000, ytd:0, str:500000, y2:500000 },
-  { name:'Programmatic (GAM+direct)', platforms:['youtube','facebook','instagram','weibo'], base:600000, ytd:0, str:950000, y2:1600000 },
-  { name:'Squad bundle deals', platforms:['instagram','tiktok','youtube','facebook','x'], base:800000, ytd:0, str:1400000, y2:1400000 },
-];
+let SPONSOR_DEALS = [];
 
 // ═══════════════════════ ENTITIES ═══════════════════════
 // platFollowers: followers per platform (0 = not present)
 // photo: URL to player photo, or null for styled avatar
 // avatarBg: gradient for placeholder when no photo
-const ENTITIES = [
-  { id:'club', name:'Cagliari Calcio', type:'club', tier:'club', flag:'🔴🔵', pos:'Official Club', ig:552000, target:888000, stretch:1100000, rev_y1:0, active:true,
-    photo: 'https://upload.wikimedia.org/wikipedia/en/thumb/6/6c/Cagliari_Calcio_1920.svg/200px-Cagliari_Calcio_1920.svg.png',
-    avatarBg:'linear-gradient(135deg,#C8102E,#003087)',
-    initials:'CC',
-    platFollowers:{ instagram:552000, tiktok:373500, youtube:74100, facebook:506477, x:364000, weibo:331000, douyin:0 } },
-  { id:'coach', name:'Fabio Pisacane', type:'coach', tier:'coach', flag:'🇮🇹', pos:'Head Coach', ig:45000, target:80000, stretch:150000, rev_y1:15000, active:true,
-    photo: 'https://cagliaricalcio.com/wp-content/uploads/2023/06/CAG-01.png',
-    avatarBg:'linear-gradient(135deg,#1A3F8A,#0D2660)',
-    initials:'FP',
-    platFollowers:{ instagram:45000, tiktok:0, youtube:0, facebook:12000, x:8000, weibo:0, douyin:0 } },
-  { id:'mina', name:'Yerry Mina', type:'player', tier:1, flag:'🇨🇴', pos:'Defender', ig:3000000, target:4500000, stretch:6000000, rev_y1:200000, active:true,
-    photo: 'https://cagliaricalcio.com/wp-content/uploads/2025/09/PISACANE-STATICA-copia-scaled.webp',
-    avatarBg:'linear-gradient(135deg,#FCD116,#003087)',
-    initials:'YM',
-    platFollowers:{ instagram:3000000, tiktok:180000, youtube:22000, facebook:450000, x:95000, weibo:0, douyin:0 } },
-  { id:'kili', name:'Semih Kılıçsoy', type:'player', tier:1, flag:'🇹🇷', pos:'Forward', ig:979000, target:1500000, stretch:2000000, rev_y1:150000, active:true,
-    photo: 'https://cagliaricalcio.com/wp-content/uploads/2024/02/MINA-STATICA-HOME-copia-1.webp',
-    avatarBg:'linear-gradient(135deg,#E30A17,#1A1A1A)',
-    initials:'SK',
-    platFollowers:{ instagram:979000, tiktok:420000, youtube:0, facebook:85000, x:62000, weibo:0, douyin:0 } },
-  { id:'belo', name:'Andrea Belotti', type:'player', tier:1, flag:'🇮🇹', pos:'Forward', ig:804000, target:1200000, stretch:1600000, rev_y1:100000, active:true,
-    photo: 'https://cagliaricalcio.com/wp-content/uploads/2025/09/KILICSOY-STATICA-HOME-copia-1.webp',
-    avatarBg:'linear-gradient(135deg,#009246,#CE2B37)',
-    initials:'AB',
-    platFollowers:{ instagram:804000, tiktok:95000, youtube:0, facebook:395000, x:41000, weibo:0, douyin:0 } },
-  { id:'espo', name:'S. Esposito', type:'player', tier:2, flag:'🇮🇹', pos:'Forward', ig:436000, target:700000, stretch:950000, rev_y1:48000, active:true,
-    photo: 'https://cagliaricalcio.com/wp-content/uploads/2025/09/BELOTTI-STATICA-HOME-copia.webp',
-    avatarBg:'linear-gradient(135deg,#009246,#1A1A1A)',
-    initials:'SE',
-    platFollowers:{ instagram:436000, tiktok:38000, youtube:0, facebook:16000, x:12000, weibo:0, douyin:0 } },
-  { id:'pavo', name:'L. Pavoletti', type:'player', tier:2, flag:'🇮🇹', pos:'Forward', ig:198000, target:350000, stretch:500000, rev_y1:30000, active:true,
-    photo: 'https://cagliaricalcio.com/wp-content/uploads/2025/09/ESPOSITO-STATICA-HOME-copia.webp',
-    avatarBg:'linear-gradient(135deg,#C8102E,#4A4A4A)',
-    initials:'LP',
-    platFollowers:{ instagram:198000, tiktok:0, youtube:0, facebook:45000, x:36000, weibo:0, douyin:0 } },
-  { id:'gaet', name:'G. Gaetano', type:'player', tier:2, flag:'🇮🇹', pos:'Midfielder', ig:158000, target:300000, stretch:450000, rev_y1:18000, active:true,
-    photo: null,
-    avatarBg:'linear-gradient(135deg,#CE2B37,#1A1A1A)',
-    initials:'GG',
-    platFollowers:{ instagram:158000, tiktok:12000, youtube:0, facebook:0, x:8000, weibo:0, douyin:0 } },
-  { id:'pale', name:'M. Palestra', type:'player', tier:2, flag:'🇮🇹', pos:'Defender', ig:112000, target:350000, stretch:500000, rev_y1:18000, active:true,
-    photo: 'https://cagliaricalcio.com/wp-content/uploads/2025/09/PALESTRA-STATICA-HOME-copia.webp',
-    avatarBg:'linear-gradient(135deg,#1A3F8A,#C8102E)',
-    initials:'MP',
-    platFollowers:{ instagram:112000, tiktok:8000, youtube:0, facebook:0, x:5000, weibo:0, douyin:0 } },
-  { id:'folo', name:'M. Folorunsho', type:'player', tier:2, flag:'🇮🇹', pos:'Midfielder', ig:108000, target:250000, stretch:400000, rev_y1:18000, active:true,
-    photo: 'https://cagliaricalcio.com/wp-content/uploads/2025/09/FOLORUNSHO-STATICA-HOME-copia-1.webp',
-    avatarBg:'linear-gradient(135deg,#009B3A,#FEDD00)',
-    initials:'MF',
-    platFollowers:{ instagram:108000, tiktok:14000, youtube:0, facebook:0, x:6000, weibo:0, douyin:0 } },
-  { id:'capr', name:'E. Caprile', type:'player', tier:2, flag:'🇮🇹', pos:'Goalkeeper', ig:90000, target:350000, stretch:500000, rev_y1:18000, active:true,
-    photo: 'https://cagliaricalcio.com/wp-content/uploads/2025/02/CAPRILE-STATICA-copia.webp',
-    avatarBg:'linear-gradient(135deg,#1A1A1A,#C8102E)',
-    initials:'EC',
-    platFollowers:{ instagram:90000, tiktok:5000, youtube:0, facebook:0, x:12000, weibo:0, douyin:0 } },
-  { id:'sule', name:'I. Sulemana', type:'player', tier:3, flag:'🇬🇭', pos:'Midfielder', ig:45000, target:150000, stretch:250000, rev_y1:9000, active:true,
-    photo: null,
-    avatarBg:'linear-gradient(135deg,#006B3F,#FCD116)',
-    initials:'IS',
-    platFollowers:{ instagram:45000, tiktok:6000, youtube:0, facebook:0, x:3000, weibo:0, douyin:0 } },
-  { id:'zep', name:'Zé Pedro', type:'player', tier:3, flag:'🇵🇹', pos:'Defender', ig:43000, target:120000, stretch:200000, rev_y1:8000, active:true,
-    photo: 'https://cagliaricalcio.com/wp-content/uploads/2025/09/ZE-PEDRO-STATICA-HOME-copia.webp',
-    avatarBg:'linear-gradient(135deg,#006600,#FF0000)',
-    initials:'ZP',
-    platFollowers:{ instagram:43000, tiktok:0, youtube:0, facebook:0, x:4000, weibo:0, douyin:0 } },
-  { id:'deil', name:'A. Deiola', type:'player', tier:3, flag:'🇮🇹', pos:'Midfielder', ig:34000, target:100000, stretch:180000, rev_y1:7000, active:true,
-    photo: 'https://cagliaricalcio.com/wp-content/uploads/2023/12/DEIOLA-STATICA-HOME-copia-1.webp',
-    avatarBg:'linear-gradient(135deg,#009246,#C8102E)',
-    initials:'AD',
-    platFollowers:{ instagram:34000, tiktok:0, youtube:0, facebook:8000, x:5000, weibo:0, douyin:0 } },
-  { id:'zapp', name:'G. Zappa', type:'player', tier:3, flag:'🇮🇹', pos:'Defender', ig:32000, target:100000, stretch:180000, rev_y1:7000, active:true,
-    photo: 'https://cagliaricalcio.com/wp-content/uploads/2023/12/ZAPPA-STATICA-HOME-copia-1.webp',
-    avatarBg:'linear-gradient(135deg,#C8102E,#003087)',
-    initials:'GZ',
-    platFollowers:{ instagram:32000, tiktok:0, youtube:0, facebook:0, x:4000, weibo:0, douyin:0 } },
-  { id:'rodr', name:'J. Rodríguez', type:'player', tier:3, flag:'🇺🇾', pos:'Defender', ig:28000, target:100000, stretch:180000, rev_y1:7000, active:true,
-    photo: 'https://cagliaricalcio.com/wp-content/uploads/2025/09/RODRIGUEZ-STATICA-HOME-copia.webp',
-    avatarBg:'linear-gradient(135deg,#74ACDF,#FFFFFF)',
-    initials:'JR',
-    platFollowers:{ instagram:28000, tiktok:0, youtube:0, facebook:0, x:3000, weibo:0, douyin:0 } },
-  { id:'trep', name:'Yael Trepy', type:'player', tier:4, flag:'🇫🇷', pos:'Forward', ig:0, target:100000, stretch:200000, rev_y1:0, active:false,
-    photo: null,
-    avatarBg:'linear-gradient(135deg,#002395,#ED2939)',
-    initials:'YT',
-    platFollowers:{ instagram:0, tiktok:0, youtube:0, facebook:0, x:0, weibo:0, douyin:0 } },
-];
+let ENTITIES = [];
 
 // ═══════════════════════ CONTENT POSTS ═══════════════════════
-const POSTS = [
-  { platform:'tiktok', title:'Mina celebration dance vs Parma', views:'2.3M', likes:'187K', comments:'4.2K', shares:'28K', eng:9.2, player:'Mina' },
-  { platform:'instagram', title:'Kılıçsoy first day in Sardinia', views:'480K', likes:'42K', comments:'1.1K', shares:'3.2K', eng:8.8, player:'Kılıçsoy' },
-  { platform:'tiktok', title:'Mina Copa América locker room dance', views:'1.8M', likes:'154K', comments:'3.8K', shares:'22K', eng:8.4, player:'Mina' },
-  { platform:'youtube', title:'From Colombia to Sardinia | Mina story', views:'340K', likes:'18K', comments:'820', shares:'2.1K', eng:5.3, player:'Mina' },
-  { platform:'instagram', title:'Unipol Domus at golden hour', views:'220K', likes:'28K', comments:'640', shares:'1.8K', eng:6.2, player:'Club' },
-  { platform:'tiktok', title:'Folorunsho thunderball vs Parma', views:'890K', likes:'76K', comments:'2.1K', shares:'14K', eng:8.5, player:'Folorunsho' },
-  { platform:'instagram', title:'Belotti rates teammate cooking in 60s', views:'310K', likes:'31K', comments:'1.4K', shares:'2.6K', eng:10.0, player:'Belotti' },
-  { platform:'facebook', title:'Cagliari-Napoli lineup announcement', views:'180K', likes:'12K', comments:'890', shares:'3.4K', eng:6.7, player:'Club' },
-  { platform:'youtube', title:'Esposito best goals & assists 2025/26', views:'125K', likes:'8.2K', comments:'340', shares:'980', eng:6.5, player:'Esposito' },
-  { platform:'x', title:'GOAL! Mina opens the scoring 🔴🔵', views:'890K', likes:'45K', comments:'2.8K', shares:'18K', eng:7.3, player:'Club' },
-  { platform:'weibo', title:'Mina sends message to Chinese fans 🇨🇳', views:'620K', likes:'58K', comments:'3.2K', shares:'12K', eng:11.8, player:'Mina' },
-  { platform:'douyin', title:'[Account not yet live — launch pending]', views:'—', likes:'—', comments:'—', shares:'—', eng:0, player:'—' },
-];
+let POSTS = [];
 
 const platAccent = { tiktok:'#C8102E', instagram:'#E1306C', youtube:'#FF0000', facebook:'#1877F2', x:'#A0A8C0', weibo:'#E6162D', douyin:'#69C9D0', wechat:'#07C160', red:'#FF2442', bilibili:'#00A1D6' };
 const platColors = { tiktok:'#1A0A0D', instagram:'#1A0D22', youtube:'#1A0808', facebook:'#0D1526', x:'#0D0F14', weibo:'#1A0808', douyin:'#071422', wechat:'#071A0A', red:'#1A060D', bilibili:'#0A0A1A' };
@@ -858,43 +627,143 @@ const platLogos = {
   douyin:`<svg width="28" height="28" viewBox="0 0 24 24" fill="white"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V9.01a6.34 6.34 0 0 0-.79-.05 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.33-6.34V8.69a8.19 8.19 0 0 0 4.79 1.53V6.75a4.85 4.85 0 0 1-1.02-.06z"/></svg>`,
 };
 
-const REVSHARE_ROWS = [
-  { entity:'Cagliari Calcio', tier:'Club', deal:'Sponsored series', plat:'instagram,tiktok,youtube', split:'100', eg:'€0', cg:'100%', annual:'€1,680K', paid:'€0', out:'€1,680K' },
-  { entity:'Cagliari Calcio', tier:'Club', deal:'Match-day takeovers', plat:'instagram,tiktok,facebook', split:'100', eg:'€0', cg:'100%', annual:'€660K', paid:'€0', out:'€660K' },
-  { entity:'Cagliari Calcio', tier:'Club', deal:'Programmatic inventory', plat:'youtube,facebook,instagram', split:'100', eg:'€0', cg:'100%', annual:'€600K', paid:'€0', out:'€600K' },
-  { entity:'Yerry Mina', tier:'T1', deal:'Adidas integration (entity-sourced)', plat:'instagram,tiktok', split:'6040', eg:'€120K (60%)', cg:'€80K (40%)', annual:'€80K', paid:'€0', out:'€80K' },
-  { entity:'Yerry Mina', tier:'T1', deal:'Regione Sardegna (club-sourced)', plat:'tiktok,instagram', split:'4060', eg:'€60K (40%)', cg:'€90K (60%)', annual:'€90K', paid:'€0', out:'€90K' },
-  { entity:'Semih Kılıçsoy', tier:'T1', deal:'Turkey tourism (club-sourced)', plat:'tiktok,instagram', split:'4060', eg:'€48K (40%)', cg:'€72K (60%)', annual:'€72K', paid:'€0', out:'€72K' },
-  { entity:'Andrea Belotti', tier:'T1', deal:'Campari integration (club-sourced)', plat:'instagram,facebook', split:'4060', eg:'€40K (40%)', cg:'€60K (60%)', annual:'€60K', paid:'€0', out:'€60K' },
-  { entity:'S. Esposito', tier:'T2', deal:'Brand deal (club-sourced)', plat:'instagram,tiktok', split:'4060', eg:'€16K (40%)', cg:'€24K (60%)', annual:'€48K', paid:'€0', out:'€48K' },
-  { entity:'L. Pavoletti', tier:'T2', deal:'Sardinian brand (club-sourced)', plat:'instagram', split:'4060', eg:'€10K (40%)', cg:'€15K (60%)', annual:'€30K', paid:'€0', out:'€30K' },
-  { entity:'T2 Players (×4)', tier:'T2', deal:'Club-sourced micro deals', plat:'instagram,tiktok', split:'4060', eg:'€6K ea', cg:'€9K ea', annual:'€72K', paid:'€0', out:'€72K' },
-  { entity:'T3 Players (×5)', tier:'T3', deal:'Club-sourced micro deals', plat:'instagram', split:'4060', eg:'€2.8K ea', cg:'€4.2K ea', annual:'€21K', paid:'€0', out:'€21K' },
-  { entity:'Fabio Pisacane', tier:'Coach', deal:'Coach-sourced deal', plat:'instagram,x', split:'6040', eg:'€18K (60%)', cg:'€12K (40%)', annual:'€12K', paid:'€0', out:'€12K' },
-];
+let REVSHARE_ROWS = [];
 
-const WORKFLOWS = [
-  { num:'WF-01', title:'Daily Squad Intelligence', owner:'Head of Player IP', pillar:'Player IP', phase:1, cost:8000, desc:'Monitors 25 players + coach in 12 languages every morning 06:30 CET. Ranked leverage moments briefing.', plats:['instagram','tiktok','youtube','facebook','x','weibo'], flag:false },
-  { num:'WF-02', title:'Player Addendum Compliance', owner:'Head of Player IP', pillar:'Player IP', phase:3, cost:6000, desc:'Tracks posting cadence vs minimum. Flags 48hr early, drafts reminders, escalates at Week+1.', plats:['instagram','tiktok','youtube','facebook','x'], flag:false },
-  { num:'WF-03', title:'Brand-Deal Conflict Clearance', owner:'Legal', pillar:'Player IP', phase:3, cost:10000, desc:'Checks deals against sponsor exclusivity matrix, FIGC rules, image-rights obligations. 24hr clearance.', plats:['instagram','tiktok','youtube','facebook','x'], flag:false },
-  { num:'WF-04', title:'Image-Rights Pool Allocation', owner:'Head of Player IP', pillar:'Player IP', phase:3, cost:8000, desc:'Tracks every player/coach image use. Calculates 60/40 and 40/60 splits. Generates payment statements.', plats:['instagram','tiktok','youtube','facebook','x'], flag:false },
-  { num:'WF-05', title:'Match-Day Content Orchestration', owner:'Head of Content', pillar:'Content', phase:2, cost:15000, desc:'Whistle to +24h. 30 cutdown candidates, routes top 12 to editors in 5 languages, schedules drops.', plats:['instagram','tiktok','youtube','facebook','x','weibo'], flag:false },
-  { num:'WF-06', title:'Multi-Market Content Adaptation', owner:'Head of Content', pillar:'Content', phase:2, cost:12000, desc:'Every Italian piece adapted to EN/ES/TR/ZH/FR/PT. Native creator approval for Mandarin and Turkish.', plats:['instagram','tiktok','youtube','facebook','x','weibo','douyin'], flag:false },
-  { num:'WF-07', title:'Weekly Calendar Orchestration', owner:'Head of Content', pillar:'Content', phase:2, cost:8000, desc:'Match-relative (not weekday-relative) calendar across 9 platforms. Handles midweek double-fixture reshuffles.', plats:['instagram','tiktok','youtube','facebook','x','weibo'], flag:false },
-  { num:'WF-08', title:'China Market (Weibo+Douyin+WeChat)', owner:'Commercial Director', pillar:'Platform', phase:5, cost:18000, desc:'Adapts with Shanghai partner QA. Singles Day, 618, CNY, Mid-Autumn activations. China sponsor pitches.', plats:['weibo','douyin'], flag:false },
-  { num:'WF-09', title:'TikTok Trend Response', owner:'TikTok Lead', pillar:'Platform', phase:2, cost:6000, desc:'Monitors trending sounds in IT/TR/CO/GH/SN daily. Brief with adaptation proposals. 36hr action window.', plats:['tiktok'], flag:false },
-  { num:'WF-10', title:'Sponsored Series Production', owner:'Commercial Director', pillar:'Commercial', phase:4, cost:12000, desc:'Manages 8 concurrent series: brief → shoot → edit → approval → distribution → daily sponsor reporting.', plats:['instagram','tiktok','youtube','facebook'], flag:false },
-  { num:'WF-11', title:'Capsule Drop & Social Commerce', owner:'Drops Manager', pillar:'Commercial', phase:4, cost:10000, desc:'14 drops/year: design → manufacturer → IG/TikTok/WeChat sync → token pre-buy → launch → 72hr merch.', plats:['instagram','tiktok','weibo'], flag:false },
-  { num:'WF-12', title:'Programmatic Yield Optimization', owner:'Commercial Director', pillar:'Commercial', phase:4, cost:8000, desc:'Watches CPMs across 4 inventories. Rebalances hourly. Auto-pauses below-threshold creatives.', plats:['youtube','facebook','instagram','weibo'], flag:false },
-  { num:'WF-13', title:'Fan Token Utility Engine', owner:'Commercial Director', pillar:'Commercial', phase:5, cost:14000, desc:'Token-gated experiences, voting, MOTM bonus. MiCA/CONSOB-compliant audit trail. FIGC exclusions enforced.', plats:['instagram','tiktok','x'], flag:false },
-  { num:'WF-14', title:'Fan Tier Scoring (CFI)', owner:'CMO', pillar:'Data', phase:5, cost:12000, desc:'Daily Cagliari Fan Index (0–100) from recency, frequency, monetary, engagement. Pushes to ad platforms.', plats:['instagram','tiktok','youtube','facebook','x','weibo'], flag:false },
-  { num:'WF-15', title:'Crisis Comms & Brand Safety', owner:'CMO + COO', pillar:'Data', phase:1, cost:10000, desc:'Detects abuse, deepfakes, PR incidents. Triggers crisis playbook in minutes. Drafts holding statement.', plats:['instagram','tiktok','youtube','facebook','x','weibo'], flag:false },
-  { num:'WF-16', title:'Player Posting Permissions', owner:'Head of IP + Engineering', pillar:'Player IP', phase:'6+', cost:45000, desc:'When a player approves a post, system posts directly to their social accounts. OAuth per player per platform, approval workflow, audit log, token refresh.', plats:['instagram','tiktok','youtube','facebook','x'], flag:true, flagNote:'⚠️ Non-trivial product scope: (1) OAuth2 integration per player per platform (2) Secure token storage + refresh (3) Multi-step approval UI (draft → review → approve/reject → auto-post) (4) Full audit log per post per player per platform (5) Platform T&C compliance review. Estimated: 3–4 months engineering, €45K.' },
-];
+let WORKFLOWS = [];
 
 // ═══════════════════════ STATE ═══════════════════════
 let P = 'all'; // current platform
 let revFilter = 'all';
+let BENCHES = [];
+let CHINA_PLATFORMS = [];
+let CHINA_KPIS = [];
+let FAN_TOKEN_KPIS = [];
+let RISKS = [];
+let SENSITIVITY = { params: [], globals: {} };
+let KPI_TARGETS = [];
+let DERIVED = null;
+let SECTION_UPDATED = {};
+
+function fmtAgo(iso){
+  if(!iso) return '';
+  const d = new Date(iso.replace(' ','T')+(iso.endsWith('Z')?'':'Z'));
+  if(isNaN(d)) return '';
+  const s = Math.floor((Date.now()-d.getTime())/1000);
+  if(s < 60) return 'just now';
+  if(s < 3600) return Math.floor(s/60)+'m ago';
+  if(s < 86400) return Math.floor(s/3600)+'h ago';
+  return Math.floor(s/86400)+'d ago';
+}
+
+function renderKpi3Card(k){
+  const sub = k.curr_sub ? '<div class="kpi3-sub">'+k.curr_sub+'</div>' : '';
+  return '<div class="kpi3"><div class="kpi3-accent" style="background:'+k.accent+'"></div>'+
+    '<div class="kpi3-hdr"><span class="kpi3-label">'+k.label+'</span></div>'+
+    '<div class="kpi3-cols">'+
+      '<div class="kpi3-col"><div class="kpi3-col-label cl-base">'+k.base_lbl+'</div><div class="kpi3-val">'+k.base+'</div></div>'+
+      '<div class="kpi3-col"><div class="kpi3-col-label cl-curr">'+k.curr_lbl+'</div><div class="kpi3-val">'+k.curr+'</div>'+sub+'</div>'+
+      '<div class="kpi3-col"><div class="kpi3-col-label cl-str">'+k.str_lbl+'</div><div class="kpi3-val">'+k.str+'</div></div>'+
+    '</div></div>';
+}
+
+function renderFanTokenKpis(){
+  const host = document.getElementById('ft-kpis');
+  if(!host) return;
+  host.innerHTML = FAN_TOKEN_KPIS.map(renderKpi3Card).join('');
+}
+
+function renderChinaKpis(){
+  const host = document.getElementById('ch-kpis');
+  if(!host) return;
+  host.innerHTML = CHINA_KPIS.map(renderKpi3Card).join('');
+}
+
+function renderChinaRows(){
+  const host = document.getElementById('ch-rows');
+  if(!host) return;
+  host.innerHTML = CHINA_PLATFORMS.map(c =>
+    '<tr><td><strong>'+c.name+'</strong></td><td>'+c.mau+'</td>'+
+    '<td class="blc">'+c.base+'</td>'+
+    '<td class="'+(c.curr_class||'gnc')+'">'+c.curr+'</td>'+
+    '<td class="orc">'+c.str+'</td><td>'+c.model+'</td>'+
+    '<td><span class="tag '+(c.priority_tag||'tg')+'">'+c.priority+'</span></td></tr>'
+  ).join('');
+}
+
+function renderKpiTargets(){
+  const host = document.getElementById('dais-kpis');
+  if(!host) return;
+  host.innerHTML = KPI_TARGETS.map(k => renderKpi3Card({
+    label: k.label, accent: k.accent,
+    base: k.base_val, curr: k.curr_val, str: k.str_val,
+    base_lbl: k.base_lbl, curr_lbl: k.curr_lbl, str_lbl: k.str_lbl,
+  })).join('');
+}
+
+function renderRisks(){
+  const host = document.getElementById('risk-cards');
+  if(!host) return;
+  const lvlText = { h:'HIGH', m:'MEDIUM', l:'LOW' };
+  const lvlVar  = { h:'var(--red)', m:'var(--go)', l:'var(--gn)' };
+  host.innerHTML = RISKS.map(r =>
+    '<div class="risk-card risk-'+r.level+'">'+
+      '<div style="font-size:8px;color:'+(lvlVar[r.level]||'var(--t2)')+';font-weight:700;margin-bottom:4px">'+(lvlText[r.level]||r.level.toUpperCase())+'</div>'+
+      '<div style="font-size:12px;font-weight:600;color:var(--tx);margin-bottom:3px">'+r.title+'</div>'+
+      '<div style="font-size:10px;color:var(--t2);line-height:1.5">'+r.descr+'</div>'+
+    '</div>'
+  ).join('');
+}
+
+// Map each .pg page id → list of underlying tables whose freshness to surface.
+const PAGE_SECTIONS = {
+  'pg-overview':     ['dashboard_platforms','revenue_streams'],
+  'pg-ip':           ['dashboard_entities','revshare_rows'],
+  'pg-content':      ['content_posts','content_benchmarks'],
+  'pg-creator':      ['creator_programs'],
+  'pg-commerce':     ['commerce_drops'],
+  'pg-sponsorships': ['sponsor_deals'],
+  'pg-tokens':       ['fan_token_kpis'],
+  'pg-china':        ['china_platforms','fan_token_kpis'],
+  'pg-revshare':     ['revshare_rows'],
+  'pg-sensitivity':  ['sensitivity_params','risks'],
+  'pg-dais':         ['workflows','kpi_targets'],
+};
+
+function renderLastUpdated(){
+  // Existing inline .lu[data-section] markers (single-table).
+  document.querySelectorAll('.lu[data-section]').forEach(el => {
+    const sec = el.getAttribute('data-section');
+    const ts  = SECTION_UPDATED[sec];
+    el.textContent = ts ? ('Last updated: ' + fmtAgo(ts)) : '';
+  });
+  // Auto-inject a freshness footer at the end of every page (one per .pg id).
+  Object.entries(PAGE_SECTIONS).forEach(([pgId, tables]) => {
+    const page = document.getElementById(pgId);
+    if (!page) return;
+    let footer = page.querySelector(':scope > .lu-footer');
+    if (!footer) {
+      footer = document.createElement('div');
+      footer.className = 'lu-footer';
+      footer.style.cssText = 'font-size:9px;color:var(--t3);margin-top:14px;padding-top:8px;border-top:1px dashed var(--bd);text-align:right;letter-spacing:.02em';
+      page.appendChild(footer);
+    }
+    const stamps = tables
+      .map(t => ({ t, ts: SECTION_UPDATED[t] }))
+      .filter(x => x.ts);
+    if (!stamps.length) { footer.textContent = ''; return; }
+    const newest = stamps.reduce((m, s) => (s.ts > m.ts ? s : m), stamps[0]);
+    footer.textContent = 'Data freshness · ' + tables.join(' · ') + ' → updated ' + fmtAgo(newest.ts);
+  });
+}
+
+function applyBootstrappedData(){
+  renderFanTokenKpis();
+  renderChinaKpis();
+  renderChinaRows();
+  renderRisks();
+  renderKpiTargets();
+  renderLastUpdated();
+}
 
 // ═══════════════════════ UTILS ═══════════════════════
 function fmt(n){ if(n===undefined||n===null)return'—'; if(n===0)return'€0'; if(n>=1000000)return'€'+(n/1000000).toFixed(1)+'M'; if(n>=1000)return'€'+Math.round(n/1000)+'K'; return'€'+n; }
@@ -1012,15 +881,7 @@ function renderContentGrid(){
 
   // Benchmarks
   document.getElementById('bench-label').textContent=`Performance benchmarks${P==='all'?'':' — '+PLATFORM_DATA[P].label+' only'}`;
-  const benches=[
-    { type:'Goal celebration (Mina dance)', plat:'tiktok,instagram', base:'800K–2M', curr:'8–14%', str:'3M+', rev:'Sponsor tag → Shop' },
-    { type:'Player personality/challenge', plat:'tiktok', base:'180K–600K', curr:'5–9%', str:'1M+', rev:'IP deals + merch' },
-    { type:'Sardinia identity/culture', plat:'instagram,tiktok', base:'90K–300K', curr:'4–7%', str:'500K+', rev:'Tourism sponsor' },
-    { type:'Match recap', plat:'youtube,facebook', base:'40K–150K', curr:'2–4%', str:'250K+', rev:'AdSense + mid-roll' },
-    { type:'Weibo matchday post', plat:'weibo', base:'50K–200K', curr:'3–6%', str:'400K+', rev:'China sponsor deal' },
-    { type:'Douyin short clip', plat:'douyin', base:'0 (no presence)', curr:'—', str:'500K+ by M6', rev:'Douyin creator fund' },
-    { type:'LinkedIn thought leadership', plat:'x', base:'8K–25K', curr:'0.5–1.5%', str:'50K+', rev:'B2B sponsor pipeline' },
-  ].filter(b=>P==='all'||b.plat.includes(P));
+  const benches=BENCHES.filter(b=>P==='all'||b.plat.includes(P));
   document.getElementById('bench-rows').innerHTML=benches.map(b=>`<tr><td>${b.type}</td><td style="font-size:10px;color:var(--t3)">${P==='all'?b.plat:PLATFORM_DATA[P].label}</td><td class="blc">${b.base}</td><td class="gnc">${b.curr}</td><td class="orc">${b.str}</td><td style="font-size:10px;color:var(--t2)">${b.rev}</td></tr>`).join('');
 }
 
@@ -1217,149 +1078,7 @@ function updateIPStats(){
 }
 
 // ═══════════════════════ PROFILE DATA ═══════════════════════
-const PROFILES = {
-  club: {
-    bio: "Cagliari Calcio is one of Italy's most historically significant provincial clubs, founded in 1920 on the island of Sardinia. The club's greatest achievement came in the 1969–70 season when, led by the legendary Gigi Riva, they won their only Serie A title — a feat that remains unmatched by any southern Italian club. After years of yo-yoing between Serie A and Serie B, Cagliari returned to the top flight under Claudio Ranieri in 2023 and have established themselves as a competitive mid-table presence. The Unipol Domus, their modernised stadium in central Cagliari, holds over 16,000 supporters. The club's crest features the four Moors — the ancient symbol of Sardinia — making it one of the most distinctive identities in Italian football.",
-    mv: "—", contract: "Ongoing",
-    stats: [{v:"552K",l:"Instagram"},{v:"373.5K",l:"TikTok"},{v:"506K",l:"Facebook"},{v:"74.1K",l:"YouTube"},{v:"364K",l:"X/Twitter"},{v:"331K",l:"Weibo"},{v:"1.9M",l:"Total reach"},{v:"7+",l:"DAIS Workflows"}],
-    perf: [{l:"Instagram engagement",v:52,c:"var(--pu)"},{l:"TikTok growth rate",v:68,c:"var(--red)"},{l:"Content output",v:30,c:"var(--bl)"},{l:"Weibo vs peers",v:90,c:"var(--go)"}],
-    career: [{yr:"Founded",club:"1920",stat:"Cagliari, Sardinia"},{yr:"1969–70",club:"Serie A Champions",stat:"Gigi Riva era"},{yr:"2015–19",club:"Serie A — 4 seasons",stat:"Under Maran"},{yr:"2021–22",club:"Relegated to Serie B",stat:"Rebuilding phase"},{yr:"2023",club:"Promoted to Serie A",stat:"Under Claudio Ranieri"},{yr:"2025–26",club:"Serie A — 15th",stat:"Under Fabio Pisacane"}],
-    news: [
-      {src:"Gazzetta",headline:"Cagliari hold Bologna to a goalless draw in Matchday 35 as survival battle continues",date:"May 3, 2026",sent:"neu"},
-      {src:"Sky Sport",headline:"Pisacane's Cagliari beat Atalanta 1–0 in Matchday 34 — crucial three points for safety",date:"Apr 27, 2026",sent:"pos"},
-      {src:"Football Italia",headline:"Cagliari plotting summer rebuild — three positions targeted in transfer window",date:"Apr 20, 2026",sent:"pos"},
-    ],
-    social:[
-      {icon:"📸",plat:"Instagram",handle:"@cagliaricalcio",url:"https://instagram.com/cagliaricalcio",followers:"552K",growth:"+8% YTD"},
-      {icon:"📱",plat:"TikTok",handle:"@cagliaricalcio",url:"https://tiktok.com/@cagliaricalcio",followers:"373.5K",growth:"+22% YTD"},
-      {icon:"📘",plat:"Facebook",handle:"Cagliari Calcio",url:"https://facebook.com/cagliaricalcio",followers:"506K",growth:"+3% YTD"},
-      {icon:"▶️",plat:"YouTube",handle:"@CagliariCalcioTv",url:"https://youtube.com/@CagliariCalcioTv",followers:"74.1K",growth:"+12% YTD"},
-      {icon:"𝕏",plat:"X/Twitter",handle:"@CagliariCalcio",url:"https://twitter.com/CagliariCalcio",followers:"364K",growth:"+2% YTD"},
-      {icon:"微博",plat:"Weibo",handle:"@CagliariCalcio_Official",url:"https://weibo.com",followers:"331K",growth:"+5% YTD"},
-    ],
-    sentiment:{score:"+62",trend:"↑ Stable positive",alert:'<span class="tag tg">All Clear</span>'}
-  },
-  coach: {
-    bio: "Fabio Pisacane (born 28 January 1986, Naples) is one of Italian football's most compelling human stories. Diagnosed with Guillain-Barré syndrome at age 14 — causing temporary paralysis — he fought back to build a career spanning over 430 professional appearances. His integrity was tested further in 2011 when he refused €50,000 to throw a match against Ravenna, later being named a FIFA Fair Play Ambassador alongside Simone Farina. He arrived at Cagliari in 2015 and spent six seasons as a defender, winning the Serie B title and helping the club establish five consecutive Serie A campaigns. Transitioning seamlessly into coaching after retirement in 2022, he led the Primavera side to their first-ever Coppa Italia youth title in 2025 before being appointed first-team head coach in June 2025. Preferred formation: 3-5-2.",
-    mv: "—", contract: "Jun 2027 (auto-renewal)",
-    stats: [{v:"40",l:"Age"},{v:"430+",l:"Pro appearances (player)"},{v:"3-5-2",l:"Pref. formation"},{v:"7-9-14",l:"W-D-L 25/26"},{v:"15th",l:"Serie A standing"},{v:"1.13",l:"Pts/game avg"},{v:"1st",l:"Season as HC"},{v:"153",l:"Cagliari apps (player)"}],
-    perf: [{l:"Tactical organisation",v:72,c:"var(--bl)"},{l:"Man management",v:88,c:"var(--gn)"},{l:"Youth development",v:95,c:"var(--pu)"},{l:"Serie A experience (HC)",v:35,c:"var(--or)"}],
-    career: [
-      {yr:"2015–2021",club:"Cagliari (player)",stat:"153 apps, Serie B title 2016"},
-      {yr:"2021–2022",club:"Lecce (player)",stat:"10 apps, retired Feb 2022"},
-      {yr:"2022–2023",club:"Cagliari — technical staff",stat:"Under Liverani, Ranieri, Muzzi"},
-      {yr:"2023–2025",club:"Cagliari Primavera — HC",stat:"Coppa Italia Primavera 2025 winners"},
-      {yr:"Jun 2025",club:"Cagliari — Head Coach (1st team)",stat:"Contract to Jun 2026, auto-renewal"},
-    ],
-    news: [
-      {src:"Sky Sport",headline:"Pisacane praised for tactical flexibility after Cagliari edge Atalanta in vital win",date:"Apr 27, 2026",sent:"pos"},
-      {src:"Gazzetta",headline:"Cagliari coach Pisacane confirms squad availability ahead of final four matches",date:"Apr 29, 2026",sent:"neu"},
-      {src:"Football Italia",headline:"Pisacane: 'Sardinia is my adoptive home — this club means everything to me'",date:"Apr 15, 2026",sent:"pos"},
-    ],
-    social:[
-      {icon:"📸",plat:"Instagram",handle:"@fabio.pisacane",url:"https://instagram.com",followers:"45K",growth:"+18% since HC appt"},
-      {icon:"📘",plat:"Facebook",handle:"Fabio Pisacane",url:"https://facebook.com",followers:"12K",growth:"Stable"},
-      {icon:"𝕏",plat:"X/Twitter",handle:"@fabio_pisacane",url:"https://twitter.com",followers:"8K",growth:"+12%"},
-    ],
-    sentiment:{score:"+71",trend:"↑ Strongly positive",alert:'<span class="tag tg">All Clear</span>'}
-  },
-  mina: {
-    bio: "Yerry Fernando Mina González (born 23 September 1994, Guachené, Colombia) is one of the most physically imposing and charismatic defenders in Serie A. Standing 195cm, he combines elite aerial dominance with an unmistakable personality — his post-goal dances have made him a viral phenomenon on social media worldwide. After coming through Independiente Santa Fe in Colombia, he joined Palmeiras and then Barcelona in 2018 before spending five seasons at Everton. He arrived at Cagliari in February 2024 and quickly became a fans' favourite and a social media cornerstone for the club. With 52 international caps and 8 goals for Colombia, he is one of the squad's most decorated players. His Fundación Yerry Mina drives significant humanitarian work in his home region, adding depth to his public profile that resonates far beyond football.",
-    mv: "€3.0M", contract: "Jun 2028",
-    stats: [{v:"24",l:"Apps 25/26"},{v:"1",l:"Goals"},{v:"0",l:"Assists"},{v:"1,973",l:"Minutes"},{v:"121",l:"Duels won"},{v:"76",l:"Balls recovered"},{v:"5",l:"Clean sheets"},{v:"6.8",l:"Sofascore rating"}],
-    perf: [{l:"Aerial duels won",v:82,c:"var(--red)"},{l:"Defensive output",v:74,c:"var(--bl)"},{l:"Pass accuracy",v:91,c:"var(--gn)"},{l:"Social engagement",v:95,c:"var(--pu)"}],
-    career: [
-      {yr:"2013–2016",club:"Independiente Santa Fe",stat:"Colombia · Serie promotion"},
-      {yr:"2016–2017",club:"Palmeiras",stat:"Brazil Serie A · Copa do Brasil"},
-      {yr:"2017–2018",club:"Barcelona",stat:"La Liga · Copa del Rey"},
-      {yr:"2018–2024",club:"Everton",stat:"190 Premier League apps"},
-      {yr:"Feb 2024–",club:"Cagliari",stat:"Serie A · Contract to Jun 2028"},
-    ],
-    news: [
-      {src:"Sky Sport",headline:"Mina leads Cagliari defence with commanding performance in Atalanta victory",date:"Apr 27, 2026",sent:"pos"},
-      {src:"AS Colombia",headline:"Yerry Mina confirms commitment to Cagliari: 'I want to stay in Sardinia'",date:"Apr 10, 2026",sent:"pos"},
-      {src:"Gazzetta",headline:"Mina misses training session — Cagliari confirm knock is not serious",date:"Mar 28, 2026",sent:"neu"},
-      {src:"ESPN Colombia",headline:"Mina's foundation distributes aid in Guachené flood relief effort",date:"Mar 15, 2026",sent:"pos"},
-    ],
-    social:[
-      {icon:"📸",plat:"Instagram",handle:"@yerrymina",url:"https://instagram.com/yerrymina",followers:"3.0M",growth:"+4.2% this season"},
-      {icon:"📱",plat:"TikTok",handle:"@yerrymina",url:"https://tiktok.com",followers:"180K",growth:"+28%"},
-      {icon:"𝕏",plat:"X/Twitter",handle:"@YerryMinaCF",url:"https://x.com/YerryMinaCF",followers:"95K",growth:"+5%"},
-      {icon:"📘",plat:"Facebook",handle:"Yerry Mina",url:"https://facebook.com",followers:"450K",growth:"Stable"},
-    ],
-    sentiment:{score:"+79",trend:"↑ Very positive — viral moments driving",alert:'<span class="tag tg">All Clear</span>'}
-  },
-  kili: {
-    bio: "Semih Kılıçsoy (born 15 August 2005, Istanbul) is one of the most exciting young forwards in European football. Arriving at Cagliari on loan from Beşiktaş in August 2025 with an option to buy, the 20-year-old Turkish international quickly adapted to Serie A's defensive demands with a maturity far beyond his years. His exceptional dribbling skills, two-footedness, and intelligent movement inside the box have drawn comparisons to some of Europe's most sought-after young strikers. Having scored 4 goals in 21 Serie A appearances in his first Italian season, with a particularly beautiful solo goal highlighting his technical quality, he is widely expected to be permanently acquired by Cagliari. Cagliari's sporting director described not buying him as 'madness' — a statement that has driven significant interest from clubs across Europe, making his valuation a pressing boardroom decision.",
-    mv: "€10M", contract: "Jun 2026 (loan, buy option)",
-    stats: [{v:"21",l:"Apps 25/26"},{v:"4",l:"Goals"},{v:"0",l:"Assists"},{v:"967",l:"Minutes"},{v:"6.4",l:"FotMob rating"},{v:"1",l:"Yellow cards"},{v:"11",l:"Turkey U21 caps"},{v:"6",l:"Turkey U21 goals"}],
-    perf: [{l:"Dribble success rate",v:76,c:"var(--red)"},{l:"Shot accuracy",v:64,c:"var(--go)"},{l:"Pressing intensity",v:82,c:"var(--bl)"},{l:"Social growth rate",v:88,c:"var(--pu)"}],
-    career: [
-      {yr:"2015–2025",club:"Beşiktaş (youth to first team)",stat:"Turkish Super Cup 2025 · Turkish Cup 2024"},
-      {yr:"Aug 2025–",club:"Cagliari (loan from Beşiktaş)",stat:"4G in 21 Serie A apps · buy option active"},
-    ],
-    news: [
-      {src:"Transfermarkt",headline:"Kılıçsoy loan option to buy expected to be activated — Cagliari talks ongoing",date:"Apr 25, 2026",sent:"pos"},
-      {src:"Hürriyet",headline:"Turkish football star Kılıçsoy impressing in Italy — national team call-up expected",date:"Apr 18, 2026",sent:"pos"},
-      {src:"Total Football Analysis",headline:"Scout report: How Kılıçsoy's versatility makes him Cagliari's most dangerous attacker",date:"Jan 12, 2026",sent:"pos"},
-    ],
-    social:[
-      {icon:"📸",plat:"Instagram",handle:"@semihkilicsoy9",url:"https://instagram.com/semihkilicsoy9",followers:"979K",growth:"+31% this season"},
-      {icon:"📱",plat:"TikTok",handle:"@semihkilicsoy",url:"https://tiktok.com",followers:"420K",growth:"+55%"},
-      {icon:"𝕏",plat:"X/Twitter",handle:"@Semihkilicsoy",url:"https://x.com/Semihkilicsoy",followers:"62K",growth:"+28%"},
-      {icon:"📘",plat:"Facebook",handle:"Semih Kılıçsoy",url:"https://facebook.com",followers:"85K",growth:"+18%"},
-    ],
-    sentiment:{score:"+84",trend:"↑ Strongly positive — transfer buzz driving",alert:'<span class="tag tg">All Clear</span>'}
-  },
-  belo: {
-    bio: "Andrea Belotti (born 20 December 1993, Calcinate) — known universally as 'Il Gallo' (The Rooster) — is one of Italian football's most enduring and beloved strikers. A Euro 2020 champion with Italy and former Torino captain, he scored 113 goals in 251 Serie A appearances for Torino across seven seasons, establishing himself as a genuine top-flight goalscorer. After seasons at Roma and Como that saw mixed results, he joined Cagliari on a contract that reunites him with his natural instincts as a centre-forward in a system that suits his physical, high-energy style. His 7.35% Instagram engagement rate — exceptional for an account with 804K followers — reflects a genuinely loyal fanbase built on authentic personality content and an emotional connection to Italian supporters who have followed his entire career.",
-    mv: "€3.1M salary/yr", contract: "Jun 2026",
-    stats: [{v:"22",l:"Apps 25/26"},{v:"5",l:"Goals"},{v:"2",l:"Assists"},{v:"7.35%",l:"IG engagement rate"},{v:"804K",l:"Instagram followers"},{v:"€3.1M",l:"Annual salary"},{v:"113",l:"Career Serie A goals"},{v:"52",l:"Italy caps"}],
-    perf: [{l:"Aerial duels won",v:71,c:"var(--red)"},{l:"Pressing & work rate",v:85,c:"var(--bl)"},{l:"Instagram engagement",v:95,c:"var(--pu)"},{l:"Goal conversion",v:68,c:"var(--gn)"}],
-    career: [
-      {yr:"2013–2015",club:"Palermo / Torino (loan)",stat:"Early career development"},
-      {yr:"2015–2022",club:"Torino",stat:"113 goals, 251 apps, Euro 2020 winner"},
-      {yr:"2022–2024",club:"Roma",stat:"Mixed results, reduced role"},
-      {yr:"2024–2025",club:"Como",stat:"Serie A return"},
-      {yr:"2025–",club:"Cagliari",stat:"5G 2A in 22 apps 25/26"},
-    ],
-    news: [
-      {src:"Gazzetta",headline:"Belotti scores twice as Cagliari win crucial home game — 'Il Gallo' finding his form",date:"Apr 19, 2026",sent:"pos"},
-      {src:"Sky Sport",headline:"Belotti contract situation at Cagliari unclear — renewal talks ongoing",date:"Apr 8, 2026",sent:"neu"},
-      {src:"Corriere dello Sport",headline:"Euro 2020 hero Belotti: 'Cagliari feel like the right place for me right now'",date:"Mar 22, 2026",sent:"pos"},
-    ],
-    social:[
-      {icon:"📸",plat:"Instagram",handle:"@gallobelotti",url:"https://instagram.com/gallobelotti",followers:"804K",growth:"+3.5%"},
-      {icon:"📘",plat:"Facebook",handle:"Gallo Belotti",url:"https://facebook.com/gallobelotti",followers:"395K",growth:"Stable"},
-      {icon:"𝕏",plat:"X/Twitter",handle:"@gallobelotti",url:"https://x.com/gallobelotti",followers:"41K",growth:"+2%"},
-      {icon:"📱",plat:"TikTok",handle:"@gallobelotti",url:"https://tiktok.com",followers:"95K",growth:"+12%"},
-    ],
-    sentiment:{score:"+68",trend:"→ Stable positive",alert:'<span class="tag tg">All Clear</span>'}
-  },
-  espo: {
-    bio: "Sebastiano Esposito (born 2 January 2002, Castellammare di Stabia) is one of the most productive players in the Cagliari squad in 2025/26, contributing 6 goals and 5 assists across all competitions. An Inter Milan academy product of the highest calibre, he was tipped as Italy's next great No.10 from a young age. After loan spells at Venezia, SPAL, Anderlecht, Basel, Spezia and Brest, he joined Cagliari on a deal that gives him the stability and consistency his career has long needed. His three brothers — Pio, Salvatore and Gianluca — are all professional footballers, making the Esposito family one of Italian football's most remarkable dynasties. Digitally savvy and commercially aware, he already has a business email in his Instagram bio, making him one of the most accessible players for brand partnerships on the squad.",
-    mv: "€8M", contract: "Jun 2026",
-    stats: [{v:"28",l:"Apps 25/26"},{v:"6",l:"Goals"},{v:"5",l:"Assists"},{v:"436K",l:"Instagram followers"},{v:"23",l:"Age"},{v:"€1.2M",l:"Annual salary"},{v:"Inter",l:"Academy origin"},{v:"Italy U21",l:"International"}],
-    perf: [{l:"Goal contributions",v:88,c:"var(--gn)"},{l:"Key passing",v:79,c:"var(--bl)"},{l:"Social growth",v:72,c:"var(--pu)"},{l:"Commercial readiness",v:90,c:"var(--go)"}],
-    career: [
-      {yr:"2015–2021",club:"Inter Milan (academy + first team)",stat:"Serie A debut aged 17"},
-      {yr:"2021–2025",club:"6 loan clubs across Europe",stat:"Venezia, Anderlecht, Basel, Brest..."},
-      {yr:"2025–",club:"Cagliari",stat:"6G 5A — most productive in squad"},
-    ],
-    news: [
-      {src:"Gazzetta",headline:"Esposito the key man as Cagliari fight for survival — 6 goals 5 assists in remarkable season",date:"Apr 28, 2026",sent:"pos"},
-      {src:"Sky Sport",headline:"Inter maintain buy-back clause interest in Esposito despite Cagliari's desire to keep him",date:"Apr 12, 2026",sent:"neu"},
-      {src:"Corriere dello Sport",headline:"The Esposito brothers: football's most remarkable family all playing in Italy this season",date:"Mar 5, 2026",sent:"pos"},
-    ],
-    social:[
-      {icon:"📸",plat:"Instagram",handle:"@espositosebastiano",url:"https://instagram.com/espositosebastiano",followers:"436K",growth:"+8%"},
-      {icon:"📘",plat:"Facebook",handle:"Sebastiano Esposito",url:"https://facebook.com",followers:"16K",growth:"Stable"},
-      {icon:"𝕏",plat:"X/Twitter",handle:"@esposito_seba",url:"https://twitter.com",followers:"12K",growth:"+6%"},
-      {icon:"📱",plat:"TikTok",handle:"@espositosebastiano",url:"https://tiktok.com",followers:"38K",growth:"+22%"},
-    ],
-    sentiment:{score:"+74",trend:"↑ Rising positive",alert:'<span class="tag tg">All Clear</span>'}
-  },
-};
+let PROFILES = {};
 
 // Fallback profile for players without full profiles
 function getProfile(id){ return PROFILES[id] || null; }
@@ -2416,14 +2135,45 @@ function renderSponsors(){
 }
 
 // ═══════════════════════ INIT ═══════════════════════
-document.addEventListener('DOMContentLoaded',()=>{
-  // Theme — light mode default, respect saved preference
+document.addEventListener('DOMContentLoaded', async ()=>{
   let savedTheme='light';
   try{ savedTheme=localStorage.getItem('cag-theme')||'light'; }catch(e){}
   document.documentElement.setAttribute('data-theme', savedTheme);
   document.getElementById('theme-tog').textContent = savedTheme==='dark'?'🌙':'☀️';
+  try {
+    const res = await fetch('/api/bootstrap');
+    if(!res.ok) throw new Error('bootstrap fetch failed: '+res.status);
+    const d = await res.json();
+    PLATFORM_DATA = d.platforms || {};
+    ALL_STREAMS = d.streams || [];
+    CREATOR_PROGRAMS = d.creator_programs || [];
+    DROPS = d.drops || [];
+    SPONSOR_DEALS = d.sponsor_deals || [];
+    ENTITIES = d.entities || [];
+    POSTS = d.posts || [];
+    REVSHARE_ROWS = d.revshare || [];
+    WORKFLOWS = d.workflows || [];
+    PROFILES = d.profiles || {};
+    BENCHES = d.benchmarks || [];
+    CHINA_PLATFORMS = d.china_platforms || [];
+    CHINA_KPIS = d.china_kpis || [];
+    FAN_TOKEN_KPIS = d.fan_token_kpis || [];
+    RISKS = d.risks || [];
+    DERIVED = d.derived || null;
+    SECTION_UPDATED = d.section_updated || {};
+    SENSITIVITY = d.sensitivity || {params:[],globals:{}};
+    KPI_TARGETS = d.kpi_targets || [];
+    if(typeof applyBootstrappedData === 'function') applyBootstrappedData();
+  } catch(e) {
+    console.error('Bootstrap load failed:', e);
+    const root = document.querySelector('.main');
+    if(root) root.insertAdjacentHTML('afterbegin', '<div style="padding:14px;margin:14px;border-radius:8px;background:#400;color:#fff;font-size:13px">⚠️ Dashboard data failed to load — backend may be offline. ('+e.message+')</div>');
+    return;
+  }
   setPlatform('all');
-  updateSens('p',60); updateSens('f',50); updateSens('t',50); updateSens('s',65);
+  const sens = (SENSITIVITY.params || []);
+  if(sens.length){ sens.forEach(p=>updateSens(p.key, p.initial_value)); }
+  else { updateSens('p',60); updateSens('f',50); updateSens('t',50); updateSens('s',65); }
 });
 </script>
 </body>
