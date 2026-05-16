@@ -1,0 +1,4 @@
+node_modules/
+db/cagliari.db
+.env
+*.log
