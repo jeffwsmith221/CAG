@@ -6,6 +6,7 @@ router.use('/auth',  require('./auth'));
 router.use('/users', require('./users'));
 router.use('/audit', require('./audit'));
 router.use('/csv',   require('./csv'));
+router.use('/',      require('./workflows'));
 router.use('/',      require('./crud'));
 
 module.exports = router;

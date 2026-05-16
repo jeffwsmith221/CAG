@@ -93,10 +93,15 @@ function navigateFromHash() {
     if (parts[2] === 'new')       state.view = { type: 'edit', resource: parts[1], id: null };
     else if (parts[2])            state.view = { type: 'edit', resource: parts[1], id: decodeURIComponent(parts[2]) };
     else                          state.view = { type: 'list', resource: parts[1] };
-  } else if (parts[0] === 'audit')   state.view = { type: 'audit' };
-  else if (parts[0] === 'users')     state.view = { type: 'users' };
-  else if (parts[0] === 'password')  state.view = { type: 'password' };
-  else                                state.view = { type: 'home' };
+  } else if (parts[0] === 'audit')      state.view = { type: 'audit' };
+  else if (parts[0] === 'users')        state.view = { type: 'users' };
+  else if (parts[0] === 'password')     state.view = { type: 'password' };
+  else if (parts[0] === 'workflows' && parts[1])
+                                        state.view = { type: 'workflow', key: parts[1] };
+  else if (parts[0] === 'workflows')    state.view = { type: 'workflows' };
+  else if (parts[0] === 'approvals')    state.view = { type: 'approvals' };
+  else if (parts[0] === 'notifications') state.view = { type: 'notifications' };
+  else                                  state.view = { type: 'home' };
   renderMain();
   renderSidebar();
 }
@@ -172,6 +177,12 @@ function renderSidebar() {
     });
     sb.appendChild(g);
   }
+  const ops = el('div', { class: 'sb-group' }, el('div', { class: 'sb-group-title' }, 'Automation'));
+  ops.appendChild(el('a', { class: 'sb-link' + (state.view && (state.view.type === 'workflows' || state.view.type === 'workflow') ? ' active' : ''), onClick: () => go('/workflows') }, '🤖 Workflows'));
+  ops.appendChild(el('a', { class: 'sb-link' + (state.view && state.view.type === 'approvals' ? ' active' : ''), onClick: () => go('/approvals') }, '✓ Approval queue'));
+  ops.appendChild(el('a', { class: 'sb-link' + (state.view && state.view.type === 'notifications' ? ' active' : ''), onClick: () => go('/notifications') }, '🔔 Notifications'));
+  sb.appendChild(ops);
+
   const sys = el('div', { class: 'sb-group' }, el('div', { class: 'sb-group-title' }, 'System'));
   sys.appendChild(el('a', { class: 'sb-link' + (state.view && state.view.type === 'audit' ? ' active' : ''), onClick: () => go('/audit') }, 'Audit log'));
   if (state.user.role === 'admin') {
@@ -213,6 +224,10 @@ function renderMain() {
   if (v.type === 'audit')    return renderAudit(main);
   if (v.type === 'users')    return renderUsers(main);
   if (v.type === 'password') return renderPassword(main);
+  if (v.type === 'workflows')    return renderWorkflows(main);
+  if (v.type === 'workflow')     return renderWorkflowDetail(main, v.key);
+  if (v.type === 'approvals')    return renderApprovals(main);
+  if (v.type === 'notifications') return renderNotifications(main);
 }
 
 function renderHome(main) {
@@ -673,6 +688,238 @@ function renderPassword(main) {
       } catch (e) { toast(e.message, true); }
     } }, 'Update')
   ));
+}
+
+// ── WORKFLOWS ──
+async function renderWorkflows(main) {
+  main.appendChild(renderTopbar('<b>Workflows</b>'));
+  main.appendChild(el('div', { class: 'page-title' }, 'AI Agents & Workflow Automation'));
+  const sub = el('div', { class: 'page-sub' }, 'Loading…');
+  main.appendChild(sub);
+  let data;
+  try { data = await api('/status'); }
+  catch (e) { sub.textContent = 'Error: ' + e.message; return; }
+  const s = data.summary;
+  sub.innerHTML = '';
+  sub.appendChild(el('span', {}, `${s.jobs_enabled}/${s.jobs_total} jobs enabled · `));
+  sub.appendChild(el('span', {}, `${s.pending_approvals} pending approval${s.pending_approvals===1?'':'s'} · `));
+  sub.appendChild(el('span', {}, `${s.unread_notifs} unread alert${s.unread_notifs===1?'':'s'} · `));
+  sub.appendChild(el('span', {}, `lifetime cost $${(s.total_cost_usd||0).toFixed(4)} · `));
+  sub.appendChild(el('span', { class: 'pill ' + (s.ai_configured ? 'pill-ok' : 'pill-warn') },
+    s.ai_configured ? 'AI configured' : 'AI key missing (OPENAI_API_KEY)'));
+
+  const table = el('table', { class: 'data-table' },
+    el('thead', {}, el('tr', {},
+      el('th', {}, 'Workflow'),
+      el('th', {}, 'Schedule'),
+      el('th', {}, 'Status'),
+      el('th', {}, 'Last run'),
+      el('th', {}, 'Next run'),
+      el('th', {}, 'Success / Fail'),
+      el('th', {}, 'Cost'),
+      el('th', { style: 'text-align:right' }, 'Actions'),
+    )));
+  const tbody = el('tbody', {});
+  for (const j of data.jobs) {
+    const enabled = !!j.enabled;
+    const pillCls = j.last_status === 'success' ? 'pill-ok' : j.last_status === 'failed' ? 'pill-bad' : 'pill-muted';
+    const wfLabel = j.wf_num ? `${j.wf_num} — ${esc(j.label)}` : esc(j.label);
+    const avail = j.available;
+    tbody.appendChild(el('tr', {},
+      el('td', {},
+        el('a', { onClick: () => go('/workflows/' + j.key), style: 'color:var(--bl);cursor:pointer;font-weight:600;' }, wfLabel),
+        el('div', { style: 'font-size:10px; color:var(--t3); margin-top:2px;' }, j.key),
+      ),
+      el('td', {}, j.schedule || '—'),
+      el('td', {},
+        el('span', { class: 'pill ' + (enabled ? 'pill-ok' : 'pill-muted') }, enabled ? 'enabled' : 'paused'),
+        ' ',
+        avail ? el('span', { class: 'pill ' + pillCls }, j.last_status || 'idle') : el('span', { class: 'pill pill-warn' }, 'manual'),
+      ),
+      el('td', {}, j.last_run_at ? new Date(j.last_run_at).toLocaleString() : '—'),
+      el('td', {}, j.next_run_at ? new Date(j.next_run_at).toLocaleString() : '—'),
+      el('td', {}, `${j.success_count} / ${j.failure_count}`),
+      el('td', {}, `$${(j.total_cost_usd||0).toFixed(4)}`),
+      el('td', { class: 'actions' },
+        avail ? el('button', { class: 'btn small primary', onClick: () => runJob(j.key) }, 'Run now') : null,
+        ' ',
+        avail ? el('button', { class: 'btn small', onClick: () => toggleJob(j.key, !enabled) }, enabled ? 'Pause' : 'Resume') : null,
+      )
+    ));
+  }
+  table.appendChild(tbody);
+  main.appendChild(el('div', { class: 'table-wrap' }, table));
+}
+
+async function runJob(key) {
+  try { const r = await api('/jobs/'+encodeURIComponent(key)+'/run', { method:'POST', body:{} }); toast(`Run ${r.run.status}: ${key}`, r.run.status === 'failed'); navigateFromHash(); }
+  catch (e) { toast(e.message, true); }
+}
+async function toggleJob(key, on) {
+  try { await api('/jobs/'+encodeURIComponent(key)+'/'+(on?'resume':'pause'), { method:'POST', body:{} }); toast(on?'Resumed':'Paused'); navigateFromHash(); }
+  catch (e) { toast(e.message, true); }
+}
+
+async function renderWorkflowDetail(main, key) {
+  main.appendChild(renderTopbar(`<a onclick="location.hash='/workflows'">Workflows</a> / <b>${esc(key)}</b>`));
+  let data;
+  try { data = await api('/jobs/' + encodeURIComponent(key)); }
+  catch (e) { main.appendChild(el('div', { class: 'page-sub' }, 'Error: ' + e.message)); return; }
+  const j = data.job;
+  main.appendChild(el('div', { class: 'page-title' }, (j.wf_num ? j.wf_num + ' — ' : '') + (j.label || key)));
+  main.appendChild(el('div', { class: 'page-sub' }, j.description || ''));
+  main.appendChild(el('div', { class: 'form-grid', style: 'grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-bottom:14px;' },
+    kv('Schedule', j.schedule || '—'),
+    kv('Status',   j.enabled ? 'enabled' : 'paused'),
+    kv('Available', j.available ? 'yes' : 'manual stub'),
+    kv('Last run', j.last_run_at ? new Date(j.last_run_at).toLocaleString() : '—'),
+    kv('Next run', j.next_run_at ? new Date(j.next_run_at).toLocaleString() : '—'),
+    kv('Success / Fail', `${j.success_count} / ${j.failure_count}`),
+    kv('Lifetime tokens', String(j.total_tokens)),
+    kv('Lifetime cost', `$${(j.total_cost_usd||0).toFixed(4)}`),
+  ));
+
+  if (j.available) {
+    main.appendChild(el('div', { class: 'form-actions' },
+      el('button', { class: 'btn primary', onClick: () => runJob(key) }, 'Run now'),
+      el('button', { class: 'btn', onClick: () => toggleJob(key, !j.enabled) }, j.enabled ? 'Pause' : 'Resume'),
+    ));
+  }
+
+  main.appendChild(el('h3', { style: 'margin:20px 0 8px; font-size:14px;' }, 'Recent runs'));
+  if (!data.runs.length) main.appendChild(el('div', { class: 'empty' }, 'No runs yet.'));
+  else {
+    const t = el('table', { class: 'data-table' },
+      el('thead', {}, el('tr', {},
+        el('th', {}, 'Started'), el('th', {}, 'Trigger'), el('th', {}, 'Status'),
+        el('th', {}, 'Duration'), el('th', {}, 'Tokens'), el('th', {}, 'Cost'), el('th', {}, 'Error / Output')
+      )),
+      el('tbody', {}, ...data.runs.map(r => el('tr', {},
+        el('td', {}, new Date(r.started_at).toLocaleString()),
+        el('td', {}, r.trigger),
+        el('td', {}, el('span', { class: 'pill ' + (r.status==='success'?'pill-ok':r.status==='failed'?'pill-bad':'pill-muted') }, r.status)),
+        el('td', {}, r.duration_ms ? r.duration_ms + ' ms' : '—'),
+        el('td', {}, `${r.tokens_in||0} in / ${r.tokens_out||0} out`),
+        el('td', {}, `$${(r.cost_usd||0).toFixed(4)}`),
+        el('td', { style: 'max-width:340px; font-size:11px; color:var(--t2);' }, r.error || (r.output_json ? r.output_json.slice(0, 200) : '—'))
+      )))
+    );
+    main.appendChild(el('div', { class: 'table-wrap' }, t));
+  }
+}
+
+function kv(k, v) {
+  return el('div', {},
+    el('div', { style: 'font-size:9px; color:var(--t3); letter-spacing:.1em; text-transform:uppercase; margin-bottom:2px;' }, k),
+    el('div', { style: 'font-size:13px; font-weight:600;' }, String(v))
+  );
+}
+
+// ── APPROVALS ──
+async function renderApprovals(main) {
+  main.appendChild(renderTopbar('<b>Approval queue</b>'));
+  main.appendChild(el('div', { class: 'page-title' }, 'Agent proposals'));
+  const sub = el('div', { class: 'page-sub' }, 'Loading…');
+  main.appendChild(sub);
+
+  const statusSel = el('select', { style: 'max-width:160px;' },
+    el('option', { value: 'pending' }, 'pending'),
+    el('option', { value: 'approved' }, 'approved'),
+    el('option', { value: 'rejected' }, 'rejected'),
+    el('option', { value: 'error' }, 'error'),
+  );
+  const tb = el('div', { class: 'toolbar' }, el('label', { style:'font-size:11px;color:var(--t2);margin-right:6px;' }, 'Status:'), statusSel);
+  main.appendChild(tb);
+  const wrap = el('div', { class: 'table-wrap' });
+  main.appendChild(wrap);
+
+  async function refresh() {
+    sub.textContent = 'Loading…';
+    let d;
+    try { d = await api('/pending?status=' + statusSel.value); }
+    catch (e) { sub.textContent = 'Error: ' + e.message; return; }
+    sub.textContent = `${d.count} item${d.count===1?'':'s'}`;
+    wrap.innerHTML = '';
+    if (!d.rows.length) { wrap.appendChild(el('div', { class: 'empty' }, 'Nothing here.')); return; }
+    const t = el('table', { class: 'data-table' },
+      el('thead', {}, el('tr', {},
+        el('th', {}, 'Created'), el('th', {}, 'Agent'), el('th', {}, 'Resource'),
+        el('th', {}, 'Action'), el('th', {}, 'Summary'), el('th', { style:'text-align:right' }, '')
+      )),
+      el('tbody', {}, ...d.rows.map(r => el('tr', {},
+        el('td', {}, new Date(r.created_at).toLocaleString()),
+        el('td', {}, r.agent_key || r.job_key || '—'),
+        el('td', {}, r.resource_type + (r.resource_id ? ' / ' + r.resource_id : '')),
+        el('td', {}, r.action),
+        el('td', { style:'max-width:380px;' }, r.summary || ''),
+        el('td', { class: 'actions' },
+          el('button', { class:'btn small', onClick: () => previewPending(r) }, 'View'),
+          ' ',
+          r.status === 'pending' ? el('button', { class:'btn small primary', onClick: () => decidePending(r.id, true, refresh) }, 'Approve') : null,
+          ' ',
+          r.status === 'pending' ? el('button', { class:'btn small danger', onClick: () => decidePending(r.id, false, refresh) }, 'Reject') : null,
+        )
+      )))
+    );
+    wrap.appendChild(t);
+  }
+  statusSel.addEventListener('change', refresh);
+  refresh();
+}
+
+function previewPending(r) {
+  let payload = r.payload_json;
+  try { payload = JSON.stringify(JSON.parse(r.payload_json), null, 2); } catch {}
+  openModal('Proposed change · ' + r.id,
+    el('div', {},
+      el('div', { style:'font-size:12px;margin-bottom:10px;' }, `${esc(r.action)} on ${esc(r.resource_type)} · ${esc(r.status)}`),
+      r.summary ? el('div', { style:'font-size:12px;color:var(--t2);margin-bottom:10px;' }, esc(r.summary)) : null,
+      el('pre', { style:'background:var(--bg);border:1px solid var(--bd);border-radius:6px;padding:10px;max-height:360px;overflow:auto;' }, payload),
+      r.apply_error ? el('div', { class:'err', style:'margin-top:10px;padding:8px;background:rgba(200,16,46,.08);border-radius:6px;font-size:12px;color:var(--rl);' }, 'Apply error: ' + esc(r.apply_error)) : null,
+    ),
+    el('button', { class:'btn', onClick: closeModal }, 'Close')
+  );
+}
+
+async function decidePending(id, approve, after) {
+  try {
+    await api('/pending/' + encodeURIComponent(id) + '/' + (approve ? 'approve' : 'reject'), { method: 'POST', body: {} });
+    toast(approve ? 'Approved & applied' : 'Rejected');
+    after && after();
+  } catch (e) { toast(e.message, true); }
+}
+
+// ── NOTIFICATIONS ──
+async function renderNotifications(main) {
+  main.appendChild(renderTopbar('<b>Notifications</b>'));
+  main.appendChild(el('div', { class: 'page-title' }, 'Agent alerts'));
+  const sub = el('div', { class: 'page-sub' }, 'Loading…');
+  main.appendChild(sub);
+  main.appendChild(el('div', { class:'toolbar' },
+    el('div', { class:'right' },
+      el('button', { class:'btn small', onClick: async () => { try { await api('/notifications/read-all', { method:'POST', body:{} }); toast('Marked all read'); navigateFromHash(); } catch (e) { toast(e.message, true); } } }, 'Mark all read')
+    )));
+  let d;
+  try { d = await api('/notifications'); }
+  catch (e) { sub.textContent = 'Error: ' + e.message; return; }
+  sub.textContent = `${d.rows.length} most recent`;
+  const list = el('div', { class:'table-wrap' });
+  if (!d.rows.length) list.appendChild(el('div', { class:'empty' }, 'No notifications.'));
+  else {
+    const t = el('table', { class: 'data-table' },
+      el('thead', {}, el('tr', {}, el('th',{},'When'), el('th',{},'Kind'), el('th',{},'Severity'), el('th',{},'Title'), el('th',{},'Body'), el('th',{},''))),
+      el('tbody', {}, ...d.rows.map(r => el('tr', { style: r.read_at ? 'opacity:.55;' : '' },
+        el('td', {}, new Date(r.created_at).toLocaleString()),
+        el('td', {}, r.kind),
+        el('td', {}, el('span', { class:'pill ' + (r.severity==='error'?'pill-bad':r.severity==='warning'?'pill-warn':'pill-muted') }, r.severity)),
+        el('td', {}, r.title),
+        el('td', { style:'max-width:420px;font-size:11px;color:var(--t2);white-space:pre-wrap;' }, (r.body || '').slice(0, 220)),
+        el('td', { class:'actions' }, r.read_at ? null : el('button', { class:'btn small', onClick: async () => { try { await api('/notifications/'+encodeURIComponent(r.id)+'/read', { method:'POST', body:{} }); navigateFromHash(); } catch (e) { toast(e.message, true); } } }, 'Mark read'))
+      )))
+    );
+    list.appendChild(t);
+  }
+  main.appendChild(list);
 }
 
 boot();

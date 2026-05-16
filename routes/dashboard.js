@@ -135,12 +135,37 @@ router.get('/revshare', (_req, res) => {
 
 router.get('/workflows', (_req, res) => {
   const rows = db.prepare('SELECT * FROM workflows ORDER BY sort_order').all();
+  // Join automation state so the DAIS Work tab is honest about which
+  // WF-01..WF-16 are actually wired to a live agent vs still manual.
+  const automation = {};
+  try {
+    db.prepare(`SELECT wa.wf_num, wa.agent_key, wa.status AS automation_status,
+                       aj.enabled, aj.schedule, aj.last_status, aj.last_run_at,
+                       aj.success_count, aj.failure_count
+                FROM workflow_automation wa
+                LEFT JOIN agent_jobs aj ON aj.key = wa.agent_key`).all()
+      .forEach(r => { automation[r.wf_num] = r; });
+  } catch {}
   res.json({
-    data: rows.map(r => ({
-      num: r.num, title: r.title, owner: r.owner, pillar: r.pillar, phase: r.phase,
-      cost: r.cost, desc: r.descr, plats: csv(r.plats),
-      flag: !!r.flag, flagNote: r.flag_note,
-    })),
+    data: rows.map(r => {
+      const a = automation[r.num] || null;
+      return {
+        num: r.num, title: r.title, owner: r.owner, pillar: r.pillar, phase: r.phase,
+        cost: r.cost, desc: r.descr, plats: csv(r.plats),
+        flag: !!r.flag, flagNote: r.flag_note,
+        automation: a ? {
+          status:        a.automation_status || 'manual',
+          agent_key:     a.agent_key || null,
+          enabled:       a.enabled === 1,
+          schedule:      a.schedule || null,
+          last_status:   a.last_status || null,
+          last_run_at:   a.last_run_at || null,
+          success_count: a.success_count || 0,
+          failure_count: a.failure_count || 0,
+        } : { status: 'manual', agent_key: null, enabled: false, schedule: null,
+              last_status: null, last_run_at: null, success_count: 0, failure_count: 0 },
+      };
+    }),
     updated_at: rows.reduce((m, r) => (r.updated_at > m ? r.updated_at : m), ''),
   });
 });

@@ -13,6 +13,14 @@ const path       = require('path');
 
 const db = require('./db/database');
 require('./db/admin-schema')(db);
+require('./db/agents-schema')(db);
+
+// ── Workflow engine: register agents, sync WF mapping, start scheduler.
+const agents = require('./lib/agents');
+agents.registerAll();
+agents.syncWorkflowsAutomation();
+const workflowEngine = require('./lib/workflow-engine');
+workflowEngine.start();
 
 const app  = express();
 const PORT = process.env.PORT || 5000;
