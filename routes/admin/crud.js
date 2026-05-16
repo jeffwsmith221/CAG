@@ -99,27 +99,61 @@ router.post('/resources/:key', (req, res) => {
   const { payload, errors } = buildPayload(r, req.body || {}, { isCreate: true });
   if (errors.length) return res.status(400).json({ error: 'validation', details: errors });
 
-  // assign PK if not provided
-  if (!payload[r.pk]) payload[r.pk] = uuid();
-
-  const cols = Object.keys(payload);
-  const placeholders = cols.map(() => '?').join(',');
-  let after;
-  try {
-    const tx = db.transaction(() => {
-      db.prepare(`INSERT INTO ${r.table} (${cols.join(',')}) VALUES (${placeholders})`)
-        .run(...cols.map(c => payload[c]));
-      after = db.prepare(`SELECT * FROM ${r.table} WHERE ${r.pk}=?`).get(payload[r.pk]);
-      logAudit({
-        user: req.user, action: 'create', resource_type: req.params.key, resource_id: payload[r.pk],
-        after, note: req.body._note, ip: req.ip,
-      });
-    });
-    tx();
-    res.status(201).json(after);
-  } catch (e) {
-    res.status(500).json({ error: 'db_error', message: e.message });
+  // Auto-assign primary key when the client didn't send one.
+  // - Columns declared as type 'id' get a UUID.
+  // - Tables with a semantic text/key PK (e.g. dashboard_entities.id,
+  //   dashboard_platforms.code, kpi_targets.key, sensitivity_params.key)
+  //   get a slug built from the displayCol value, with a uuid suffix on
+  //   collision. Falls back to a uuid when no display value is present.
+  // We retry on UNIQUE-constraint failures to handle TOCTOU races between
+  // the existence check and INSERT.
+  const pkCol = r.columns.find(c => c.name === r.pk);
+  const clientSuppliedPk = !!payload[r.pk];
+  function generatePk(attempt) {
+    if (pkCol && pkCol.type === 'id') return uuid();
+    const seed = r.displayCol && payload[r.displayCol] ? String(payload[r.displayCol]) : '';
+    const slug = seed.toLowerCase().trim()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 40);
+    const base = slug || uuid().replace(/-/g, '').slice(0, 12);
+    if (attempt === 0 && slug) {
+      const exists = !!db.prepare(`SELECT 1 FROM ${r.table} WHERE ${r.pk}=?`).get(base);
+      if (!exists) return base;
+    }
+    return `${base}_${uuid().replace(/-/g, '').slice(0, 10)}`;
   }
+
+  const MAX_ATTEMPTS = 5;
+  let after, lastError;
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+    if (!clientSuppliedPk) payload[r.pk] = generatePk(attempt);
+    const cols = Object.keys(payload);
+    const placeholders = cols.map(() => '?').join(',');
+    try {
+      const tx = db.transaction(() => {
+        db.prepare(`INSERT INTO ${r.table} (${cols.join(',')}) VALUES (${placeholders})`)
+          .run(...cols.map(c => payload[c]));
+        after = db.prepare(`SELECT * FROM ${r.table} WHERE ${r.pk}=?`).get(payload[r.pk]);
+        logAudit({
+          user: req.user, action: 'create', resource_type: req.params.key, resource_id: payload[r.pk],
+          after, note: req.body._note, ip: req.ip,
+        });
+      });
+      tx();
+      return res.status(201).json(after);
+    } catch (e) {
+      lastError = e;
+      const isUniqueViolation = /UNIQUE constraint failed/i.test(e.message);
+      // If the client supplied the PK, treat a collision as a 409 immediately.
+      if (isUniqueViolation && clientSuppliedPk) {
+        return res.status(409).json({ error: 'duplicate_pk', message: `${r.pk} already exists` });
+      }
+      // Otherwise, retry with a fresh PK on unique-violations; bail on other errors.
+      if (!isUniqueViolation) break;
+    }
+  }
+  res.status(500).json({ error: 'db_error', message: lastError ? lastError.message : 'unknown' });
 });
 
 // ── Update ──

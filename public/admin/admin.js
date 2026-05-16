@@ -405,6 +405,9 @@ async function renderEdit(main, key, id) {
   const grid = el('div', { class: 'form-grid' });
   const inputs = {};
   schema.columns.forEach(c => {
+    // On create, hide the primary key field entirely — the server auto-generates it
+    // (UUID for type='id' columns, slug from the display column for text-keyed tables).
+    if (isNew && c.name === schema.pk) return;
     const wide = c.type === 'textarea' || ['platforms','descr','notes','flag_note','result_template','contract_url'].includes(c.name);
     const field = el('div', { class: 'field' + (wide ? ' wide' : '') });
     const lbl = el('label', { html: esc(c.label) + (c.required ? ' <span class="req">*</span>' : '') });
