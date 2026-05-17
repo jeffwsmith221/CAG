@@ -71,7 +71,8 @@ body{background:var(--nv);color:var(--tx);font-family:'Segoe UI','Helvetica Neue
 .plat-bar{background:var(--n2);border-bottom:1px solid var(--bd);padding:0 24px;position:sticky;top:60px;z-index:190;box-shadow:var(--shadow)}
 .plat-bar-i{display:flex;align-items:center;gap:6px;max-width:1600px;margin:0 auto;padding:8px 0;flex-wrap:wrap}
 .plat-label{font-size:9px;font-weight:700;color:var(--t3);letter-spacing:.12em;text-transform:uppercase;margin-right:2px;white-space:nowrap}
-.pb-btn{padding:5px 12px;border-radius:20px;border:1px solid var(--bd);background:transparent;color:var(--t3);font-size:11px;font-weight:600;cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:4px;white-space:nowrap}
+.pb-btn{padding:5px 12px;border-radius:20px;border:1px solid var(--bd);background:transparent;color:var(--t3);font-size:11px;font-weight:600;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;line-height:1}
+.pb-btn .pb-logo{width:14px;height:14px;flex-shrink:0;display:block}
 .pb-btn:hover{border-color:var(--b2);color:var(--t2)}
 .pb-btn.active{background:var(--red);border-color:var(--red);color:#fff}
 .pb-sep{width:1px;height:20px;background:var(--bd);margin:0 2px}
@@ -319,13 +320,13 @@ input[type=range]{width:100%;accent-color:var(--red);cursor:pointer}
 <div class="plat-bar-i">
   <span class="plat-label">Platform</span>
   <button class="pb-btn active" onclick="setPlatform('all')" id="pb-all">All</button>
-  <button class="pb-btn" onclick="setPlatform('instagram')" id="pb-instagram">📸 Instagram</button>
-  <button class="pb-btn" onclick="setPlatform('tiktok')" id="pb-tiktok">📱 TikTok</button>
-  <button class="pb-btn" onclick="setPlatform('youtube')" id="pb-youtube">▶️ YouTube</button>
-  <button class="pb-btn" onclick="setPlatform('facebook')" id="pb-facebook">📘 Facebook</button>
-  <button class="pb-btn" onclick="setPlatform('x')" id="pb-x">𝕏 X</button>
-  <button class="pb-btn" onclick="setPlatform('weibo')" id="pb-weibo">微博 Weibo</button>
-  <button class="pb-btn" onclick="setPlatform('douyin')" id="pb-douyin">抖音 Douyin</button>
+  <button class="pb-btn" onclick="setPlatform('instagram')" id="pb-instagram"><svg class="pb-logo" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="ig-g" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#FED576"/><stop offset=".26" stop-color="#F47133"/><stop offset=".61" stop-color="#BC3081"/><stop offset="1" stop-color="#4C63D2"/></linearGradient></defs><rect x="2" y="2" width="20" height="20" rx="5" fill="url(#ig-g)"/><rect x="2" y="2" width="20" height="20" rx="5" fill="none" stroke="rgba(0,0,0,.05)"/><circle cx="12" cy="12" r="4.4" fill="none" stroke="#fff" stroke-width="2"/><circle cx="17.6" cy="6.4" r="1.3" fill="#fff"/></svg>Instagram</button>
+  <button class="pb-btn" onclick="setPlatform('tiktok')" id="pb-tiktok"><svg class="pb-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="#25F4EE" d="M14.5 2v3.3a5.2 5.2 0 0 0 4.5 4.5v3.4a8.7 8.7 0 0 1-4.5-1.4v4.3a5.7 5.7 0 1 1-5.7-5.7v3.4a2.3 2.3 0 1 0 2.3 2.3V2z" transform="translate(-1.5 .5)"/><path fill="#FE2C55" d="M14.5 2v3.3a5.2 5.2 0 0 0 4.5 4.5v3.4a8.7 8.7 0 0 1-4.5-1.4v4.3a5.7 5.7 0 1 1-5.7-5.7v3.4a2.3 2.3 0 1 0 2.3 2.3V2z" transform="translate(1.5 -.5)"/><path fill="#fff" d="M14.5 2v3.3a5.2 5.2 0 0 0 4.5 4.5v3.4a8.7 8.7 0 0 1-4.5-1.4v4.3a5.7 5.7 0 1 1-5.7-5.7v3.4a2.3 2.3 0 1 0 2.3 2.3V2z"/></svg>TikTok</button>
+  <button class="pb-btn" onclick="setPlatform('youtube')" id="pb-youtube"><svg class="pb-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="#FF0000" d="M23.5 7.2a3 3 0 0 0-2.1-2.1C19.5 4.5 12 4.5 12 4.5s-7.5 0-9.4.6A3 3 0 0 0 .5 7.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-4.8z"/><polygon points="9.7,15.5 15.8,12 9.7,8.5" fill="#fff"/></svg>YouTube</button>
+  <button class="pb-btn" onclick="setPlatform('facebook')" id="pb-facebook"><svg class="pb-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="#1877F2" d="M24 12a12 12 0 1 0-13.9 11.9v-8.4H7.1V12h3V9.4c0-3 1.8-4.7 4.5-4.7 1.3 0 2.7.2 2.7.2v3h-1.5c-1.5 0-2 .9-2 1.9V12h3.3l-.5 3.5h-2.8v8.4A12 12 0 0 0 24 12z"/><path fill="#fff" d="M16.7 15.5l.5-3.5h-3.3V9.7c0-1 .5-1.9 2-1.9h1.5v-3s-1.4-.2-2.7-.2c-2.7 0-4.5 1.7-4.5 4.7V12h-3v3.5h3v8.4a12.2 12.2 0 0 0 3.8 0v-8.4h2.7z"/></svg>Facebook</button>
+  <button class="pb-btn" onclick="setPlatform('x')" id="pb-x"><svg class="pb-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24h-6.66l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25h6.828l4.713 6.231 5.45-6.231zm-1.161 17.52h1.833L7.084 4.126H5.117l11.966 15.644z"/></svg>X</button>
+  <button class="pb-btn" onclick="setPlatform('weibo')" id="pb-weibo"><svg class="pb-logo" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="11.2" cy="14.7" rx="8.5" ry="6.3" fill="#E6162D"/><ellipse cx="11.2" cy="14.7" rx="6.4" ry="4.6" fill="#fff"/><ellipse cx="9.9" cy="15.5" rx="2.6" ry="2" fill="#E6162D"/><circle cx="11.1" cy="14.9" r=".9" fill="#fff"/><path fill="#FFAA00" d="M19.5 5.6a4.5 4.5 0 0 1 1 4.4.9.9 0 1 1-1.7-.6 2.7 2.7 0 0 0-.6-2.6 2.7 2.7 0 0 0-2.6-.7.9.9 0 1 1-.5-1.7 4.5 4.5 0 0 1 4.4 1.2z"/></svg>Weibo</button>
+  <button class="pb-btn" onclick="setPlatform('douyin')" id="pb-douyin"><svg class="pb-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="#25F4EE" d="M14.5 2v3.3a5.2 5.2 0 0 0 4.5 4.5v3.4a8.7 8.7 0 0 1-4.5-1.4v4.3a5.7 5.7 0 1 1-5.7-5.7v3.4a2.3 2.3 0 1 0 2.3 2.3V2z" transform="translate(-1.2 0)"/><path fill="#FE2C55" d="M14.5 2v3.3a5.2 5.2 0 0 0 4.5 4.5v3.4a8.7 8.7 0 0 1-4.5-1.4v4.3a5.7 5.7 0 1 1-5.7-5.7v3.4a2.3 2.3 0 1 0 2.3 2.3V2z" transform="translate(1.2 0)"/><path fill="#000" stroke="#fff" stroke-width=".4" d="M14.5 2v3.3a5.2 5.2 0 0 0 4.5 4.5v3.4a8.7 8.7 0 0 1-4.5-1.4v4.3a5.7 5.7 0 1 1-5.7-5.7v3.4a2.3 2.3 0 1 0 2.3 2.3V2z"/></svg>Douyin</button>
   <div class="pb-sep"></div>
   <div class="mode-seg">
     <button class="ms-btn act-b" id="ms-base" onclick="setMode('base')">Baseline</button>
