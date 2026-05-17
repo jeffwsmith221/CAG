@@ -35,7 +35,7 @@ export function useWorkflow(id: string): UseWorkflowResult {
     let cancelled = false;
     setLoading(true);
     setError(null);
-    fetchJSON<WorkflowRecord>(`/api/workflows/${id}`)
+    fetchJSON<WorkflowRecord>(`/ce/api/workflows/${id}`)
       .then((wf) => {
         if (cancelled) return;
         setWorkflow({
@@ -64,7 +64,7 @@ export function useWorkflow(id: string): UseWorkflowResult {
     setError(null);
     try {
       const s = useWorkflowStore.getState();
-      await fetchJSON<WorkflowRecord>(`/api/workflows/${id}`, {
+      await fetchJSON<WorkflowRecord>(`/ce/api/workflows/${id}`, {
         method: "PUT",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
@@ -88,7 +88,7 @@ export function useWorkflow(id: string): UseWorkflowResult {
   const remove = useCallback(async () => {
     setError(null);
     try {
-      await fetchJSON<{ id: string }>(`/api/workflows/${id}`, { method: "DELETE" });
+      await fetchJSON<{ id: string }>(`/ce/api/workflows/${id}`, { method: "DELETE" });
       return true;
     } catch (e) {
       setError((e as Error).message);
@@ -100,7 +100,7 @@ export function useWorkflow(id: string): UseWorkflowResult {
     setError(null);
     try {
       const s = useWorkflowStore.getState();
-      const created = await fetchJSON<WorkflowRecord>(`/api/workflows`, {
+      const created = await fetchJSON<WorkflowRecord>(`/ce/api/workflows`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
