@@ -1,0 +1,103 @@
+// Cagliari Content Engine — Prisma schema
+// SQLite database lives at ./cagliari-content.db (relative to this file).
+// SQLite has no native Json type, so we store JSON as String columns and
+// serialize/parse at the application layer.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Workflow {
+  id          String        @id @default(cuid())
+  name        String
+  description String?
+  nodes       String        // JSON: React Flow node definitions
+  edges       String        // JSON: React Flow edge definitions
+  trigger     String        // manual | scheduled | webhook | research
+  schedule    String?       // cron expression if scheduled
+  isActive    Boolean       @default(true)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  runs        WorkflowRun[]
+}
+
+model WorkflowRun {
+  id           String        @id @default(cuid())
+  workflowId   String
+  workflow     Workflow      @relation(fields: [workflowId], references: [id])
+  status       String        // pending | running | completed | failed
+  input        String        // JSON
+  output       String?       // JSON
+  logs         String        @default("[]") // JSON array
+  startedAt    DateTime      @default(now())
+  completedAt  DateTime?
+  contentBatch ContentBatch?
+}
+
+model ContentBatch {
+  id        String        @id @default(cuid())
+  runId     String        @unique
+  run       WorkflowRun   @relation(fields: [runId], references: [id])
+  concept   String
+  language  String        @default("both") // en | it | both
+  status    String        @default("draft") // draft | review | approved | published
+  items     ContentItem[]
+  createdAt DateTime      @default(now())
+}
+
+model ContentItem {
+  id           String       @id @default(cuid())
+  batchId      String
+  batch        ContentBatch @relation(fields: [batchId], references: [id])
+  platform     String       // instagram | tiktok | facebook | x | weibo | email | video
+  format       String       // square | story | wide | email | reel
+  language     String       // en | it
+  templateId   String
+  copyText     String
+  hashtags     String?
+  htmlContent  String       // Final rendered HTML
+  imagePath    String?
+  videoPath    String?
+  videoJobId   String?
+  status       String       @default("generating") // generating | ready | approved | published | failed
+  publishedAt  DateTime?
+  scheduledFor DateTime?
+  metadata     String       @default("{}") // JSON
+  createdAt    DateTime     @default(now())
+}
+
+model Template {
+  id        String   @id @default(cuid())
+  name      String
+  platform  String
+  format    String
+  language  String   @default("both")
+  htmlPath  String
+  thumbnail String?
+  variables String   // JSON array of variable names
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model ContentResearch {
+  id        String    @id @default(cuid())
+  source    String    // trending | manual | scheduled
+  topic     String
+  data      String    // JSON
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+}
+
+model BrandAsset {
+  id        String   @id @default(cuid())
+  type      String   // logo | player-photo | crest | pattern | color
+  name      String
+  path      String
+  metadata  String   @default("{}") // JSON
+  createdAt DateTime @default(now())
+}
