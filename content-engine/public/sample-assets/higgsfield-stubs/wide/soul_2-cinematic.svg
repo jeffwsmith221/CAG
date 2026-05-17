@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900">
+    <defs>
+      <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#0E1721"/>
+        <stop offset="100%" stop-color="#1F3A4A"/>
+      </linearGradient>
+      <linearGradient id="vignette" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="rgba(0,0,0,0)"/>
+        <stop offset="100%" stop-color="rgba(0,0,0,0.75)"/>
+      </linearGradient>
+    </defs>
+    <rect width="1600" height="900" fill="url(#bg)"/>
+    <g opacity="0.18">
+      <path d="M0,0 L560,0 L0,315 Z" fill="#E8A04A"/>
+      <path d="M1600,900 L1040,900 L1600,585 Z" fill="#71C9D1"/>
+    </g>
+    <g transform="translate(800 450)" opacity="0.85">
+      <circle r="144" cy="-54" fill="#71C9D1" opacity="0.92"/>
+      <path d="M -288 270
+               C -288 45, 288 45, 288 270
+               L 288 405 L -288 405 Z"
+            fill="#E8A04A" opacity="0.95"/>
+    </g>
+    <rect width="1600" height="900" fill="url(#vignette)"/>
+    <g font-family="Inter, Helvetica, Arial, sans-serif" fill="#71C9D1">
+      <text x="80" y="72" font-size="35" font-weight="700" letter-spacing="4">HIGGSFIELD · SOUL 2</text>
+      <text x="80" y="855" font-size="29" opacity="0.7" letter-spacing="2">STUB · 16:9 · CINEMATIC</text>
+    </g>
+  </svg>

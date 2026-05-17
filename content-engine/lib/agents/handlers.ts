@@ -13,6 +13,18 @@ import type {
 } from "@/lib/agents/brandVoice";
 import type { AgentCall } from "@/lib/agents/callLog";
 import type { CopyResult } from "@/lib/agents/copyAgent";
+import {
+  engineerImagePrompt,
+  type AspectRatio,
+  type EntityProfile,
+  type HiggsfieldModel,
+  type HiggsfieldPrompt,
+  type ImageStyle,
+} from "@/lib/agents/imagePromptAgent";
+import {
+  generateContentImage,
+  isHiggsfieldStubMode,
+} from "@/lib/integrations/higgsfield";
 
 export type NodeType =
   | "TriggerManual"
@@ -269,14 +281,61 @@ const handleTranslationAgent: NodeHandler = async ({ inputs, config, log }) => {
   return outputs;
 };
 
+function readPlayerEntity(inp: BranchContext): EntityProfile | null {
+  const candidate =
+    (inp.variables.playerEntity as EntityProfile | undefined) ??
+    (inp.meta.playerEntity as EntityProfile | undefined);
+  if (candidate && typeof candidate === "object" && typeof candidate.name === "string") {
+    return candidate;
+  }
+  // Loose fallback: if upstream produced a PLAYER_NAME variable, treat as entity.
+  const name = inp.variables.PLAYER_NAME ?? inp.variables.HEADLINE;
+  if (inp.templateId?.includes("player") && typeof name === "string" && name.trim()) {
+    return {
+      name,
+      number: typeof inp.variables.PLAYER_NUMBER === "string"
+        ? (inp.variables.PLAYER_NUMBER as string)
+        : undefined,
+    };
+  }
+  return null;
+}
+
 const handleImagePromptAgent: NodeHandler = async ({ inputs, config, log }) => {
-  log("ImagePromptAgent not yet implemented — emitting prompt placeholder");
+  const styleCfg = asStr(config.style, "editorial") as ImageStyle;
+  const aspectCfg = asStr(config.aspectRatio) as AspectRatio | "";
+  const intentCfg = asStr(config.intent) as
+    | "player"
+    | "marketing"
+    | "commercial"
+    | "matchday"
+    | "";
+
   return inputs.map((inp) => {
     const out = cloneCtx(inp);
-    out.meta.imagePrompt = `${out.copy?.headline ?? out.concept} — style ${asStr(
-      config.style,
-      "editorial",
-    )}`;
+    const platform: Platform = out.platform ?? "instagram";
+    const playerEntity = readPlayerEntity(out);
+    const conceptForPrompt = out.copy?.headline
+      ? `${out.concept} — headline: "${out.copy.headline}"`
+      : out.concept;
+    const prompt: HiggsfieldPrompt = engineerImagePrompt({
+      concept: conceptForPrompt,
+      platform,
+      playerEntity,
+      style: styleCfg,
+      aspectRatio: aspectCfg || undefined,
+      intent: intentCfg || undefined,
+    });
+    out.meta.imagePrompt = prompt;
+    out.variables = {
+      ...out.variables,
+      IMAGE_PROMPT: prompt.prompt,
+      IMAGE_MODEL: prompt.model,
+      IMAGE_ASPECT_RATIO: prompt.aspect_ratio,
+    };
+    log(
+      `ImagePromptAgent → model=${prompt.model} ratio=${prompt.aspect_ratio} style=${prompt.style}`,
+    );
     return out;
   });
 };
@@ -361,14 +420,69 @@ const handlePuppeteerRender: NodeHandler = async ({ inputs, batchId, log }) => {
   return outputs;
 };
 
-const handleHiggsfieldImage: NodeHandler = async ({ inputs, log }) => {
-  log("HiggsfieldImage not yet implemented — emitting placeholder asset");
-  return inputs.map((inp) => {
-    const out = cloneCtx(inp);
-    out.imagePath = out.imagePath ?? "/placeholder/higgsfield-stub.png";
-    out.meta.higgsfield = { stubbed: true };
-    return out;
-  });
+const handleHiggsfieldImage: NodeHandler = async ({ inputs, config, log }) => {
+  const modelOverride = asStr(config.model) as HiggsfieldModel | "";
+  const aspectOverride = asStr(config.aspectRatio) as AspectRatio | "";
+  const styleOverride = asStr(config.style) as ImageStyle | "";
+  // Generate in parallel — each call is independent.
+  const results = await Promise.all(
+    inputs.map(async (inp) => {
+      const out = cloneCtx(inp);
+      // Prefer an upstream ImagePromptAgent prompt; otherwise engineer one
+      // on the fly from the concept so this node is usable standalone.
+      let prompt: HiggsfieldPrompt | undefined =
+        (out.meta.imagePrompt as HiggsfieldPrompt | undefined) ?? undefined;
+      if (!prompt || typeof prompt !== "object" || !("prompt" in prompt)) {
+        prompt = engineerImagePrompt({
+          concept: out.copy?.headline ?? out.concept,
+          platform: out.platform ?? "instagram",
+          playerEntity: readPlayerEntity(out),
+          style: (styleOverride as ImageStyle) || undefined,
+          aspectRatio: (aspectOverride as AspectRatio) || undefined,
+          model: (modelOverride as HiggsfieldModel) || undefined,
+        });
+        out.meta.imagePrompt = prompt;
+      }
+      // Allow node-level config to override the prompt's model/aspect.
+      const effectivePrompt: HiggsfieldPrompt = {
+        ...prompt,
+        model: (modelOverride as HiggsfieldModel) || prompt.model,
+        aspect_ratio: (aspectOverride as AspectRatio) || prompt.aspect_ratio,
+        style: (styleOverride as ImageStyle) || prompt.style,
+      };
+
+      const result = await generateContentImage(effectivePrompt);
+      out.imagePath = result.publicPath;
+      // HERO_IMAGE_URL is what every template consumes for the hero shot.
+      out.variables = {
+        ...out.variables,
+        HERO_IMAGE_URL: result.publicPath,
+      };
+      out.meta.higgsfield = {
+        stubbed: result.stubbed,
+        jobId: result.jobId,
+        model: result.model,
+        aspectRatio: result.aspectRatio,
+        style: result.style,
+        prompt: effectivePrompt.prompt,
+        negativePrompt: effectivePrompt.negative_prompt,
+        seedKey: effectivePrompt.seedKey,
+        costUsd: result.costUsd,
+        durationMs: result.durationMs,
+        retries: result.retries,
+      };
+      log(
+        `HiggsfieldImage → ${result.model}/${result.aspectRatio} job=${result.jobId} ${
+          result.stubbed ? "(stub)" : ""
+        } cost=$${result.costUsd.toFixed(4)}`,
+      );
+      return out;
+    }),
+  );
+  if (isHiggsfieldStubMode()) {
+    log("HiggsfieldImage running in stub mode — set HIGGSFIELD_API_KEY for live calls");
+  }
+  return results;
 };
 
 const handleSeedanceVideo: NodeHandler = async ({ inputs, log }) => {

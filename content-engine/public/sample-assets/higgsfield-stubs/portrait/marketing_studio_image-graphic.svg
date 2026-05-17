@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" width="1080" height="1350">
+    <defs>
+      <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#C8102E"/>
+        <stop offset="100%" stop-color="#0A1B3D"/>
+      </linearGradient>
+      <linearGradient id="vignette" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="rgba(0,0,0,0)"/>
+        <stop offset="100%" stop-color="rgba(0,0,0,0.75)"/>
+      </linearGradient>
+    </defs>
+    <rect width="1080" height="1350" fill="url(#bg)"/>
+    <g opacity="0.18">
+      <path d="M0,0 L378,0 L0,472.49999999999994 Z" fill="#FFFFFF"/>
+      <path d="M1080,1350 L702,1350 L1080,877.5 Z" fill="#FFD24A"/>
+    </g>
+    <g transform="translate(540 675)" opacity="0.85">
+      <circle r="172.8" cy="-81" fill="#FFD24A" opacity="0.92"/>
+      <path d="M -194.4 405
+               C -194.4 67.5, 194.4 67.5, 194.4 405
+               L 194.4 607.5 L -194.4 607.5 Z"
+            fill="#FFFFFF" opacity="0.95"/>
+    </g>
+    <rect width="1080" height="1350" fill="url(#vignette)"/>
+    <g font-family="Inter, Helvetica, Arial, sans-serif" fill="#FFD24A">
+      <text x="54" y="108" font-size="24" font-weight="700" letter-spacing="4">HIGGSFIELD · MARKETING STUDIO</text>
+      <text x="54" y="1282.5" font-size="19" opacity="0.7" letter-spacing="2">STUB · 4:5 · GRAPHIC</text>
+    </g>
+  </svg>
