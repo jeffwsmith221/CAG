@@ -30,13 +30,16 @@ model WorkflowRun {
   id           String        @id @default(cuid())
   workflowId   String
   workflow     Workflow      @relation(fields: [workflowId], references: [id])
-  status       String        // pending | running | completed | failed
+  status       String        // pending | running | completed | failed | awaiting_approval | cancelled
   input        String        // JSON
+  inputHash    String?       // sha1 of (workflowId + normalized input) for idempotency
   output       String?       // JSON
   logs         String        @default("[]") // JSON array
   startedAt    DateTime      @default(now())
   completedAt  DateTime?
   contentBatch ContentBatch?
+
+  @@unique([workflowId, inputHash])
 }
 
 model ContentBatch {

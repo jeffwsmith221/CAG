@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef } from "react";
+import { useCallback, useMemo, useRef } from "react";
 import {
   ReactFlow,
   ReactFlowProvider,
@@ -9,6 +9,7 @@ import {
   Controls,
   MiniMap,
   useReactFlow,
+  type Edge,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 
@@ -28,6 +29,28 @@ function CanvasInner() {
   const onConnect = useWorkflowStore((s) => s.onConnect);
   const addNode = useWorkflowStore((s) => s.addNode);
   const selectNode = useWorkflowStore((s) => s.selectNode);
+  const activeRun = useWorkflowStore((s) => s.activeRun);
+
+  // Animate edges flowing into a running node; outline the source node's
+  // completed edges in green once a downstream node has reported start.
+  const renderedEdges: Edge[] = useMemo(() => {
+    if (!activeRun) return edges;
+    const activeSet = new Set(activeRun.activeEdgeIds);
+    return edges.map((e) => {
+      const sourceState = activeRun.nodeStates[e.source];
+      const targetState = activeRun.nodeStates[e.target];
+      const isActive = activeSet.has(e.id) || targetState === "running";
+      let stroke = "#6b7280";
+      if (isActive) stroke = "#FACC15";
+      else if (sourceState === "complete" && targetState === "complete") stroke = "#10B981";
+      else if (sourceState === "error") stroke = "#EF4444";
+      return {
+        ...e,
+        animated: isActive,
+        style: { ...(e.style ?? {}), stroke, strokeWidth: isActive ? 2.5 : 2 },
+      };
+    });
+  }, [edges, activeRun]);
 
   const onDragOver = useCallback((event: React.DragEvent) => {
     event.preventDefault();
@@ -52,7 +75,7 @@ function CanvasInner() {
     <div ref={wrapperRef} className="h-full w-full" onDragOver={onDragOver} onDrop={onDrop}>
       <ReactFlow
         nodes={nodes as WFNode[]}
-        edges={edges}
+        edges={renderedEdges}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}

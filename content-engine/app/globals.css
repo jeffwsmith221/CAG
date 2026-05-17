@@ -1,4 +1,19 @@
 @tailwind base;
+
+/* Pulsing glow used by nodes while a run is in flight. Kept in plain CSS so
+   it works regardless of Tailwind purge boundaries inside React Flow's
+   absolutely-positioned node containers. */
+@keyframes wf-node-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.45), 0 0 24px rgba(250, 204, 21, 0.25);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(250, 204, 21, 0.55), 0 0 36px rgba(250, 204, 21, 0.45);
+  }
+}
+.wf-node-pulse {
+  animation: wf-node-pulse 1.2s ease-in-out infinite;
+}
 @tailwind components;
 @tailwind utilities;
 

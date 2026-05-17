@@ -9,6 +9,24 @@ import type { WorkflowNodeData } from "./types";
 export type WFNode = Node<WorkflowNodeData>;
 export type WFEdge = Edge;
 
+export type NodeRunState = "idle" | "running" | "complete" | "error" | "skipped";
+
+export interface RunLogLine {
+  at: string;
+  type: string;
+  nodeId?: string;
+  nodeType?: string;
+  message?: string;
+}
+
+export interface ActiveRun {
+  runId: string;
+  status: "running" | "completed" | "failed" | "cancelled" | "awaiting_approval";
+  nodeStates: Record<string, NodeRunState>;
+  activeEdgeIds: string[];
+  logs: RunLogLine[];
+}
+
 interface WorkflowState {
   id: string | null;
   name: string;
@@ -46,6 +64,17 @@ interface WorkflowState {
 
   markClean: () => void;
   reset: () => void;
+
+  activeRun: ActiveRun | null;
+  startRun: (runId: string) => void;
+  applyRunEvent: (event: {
+    type: string;
+    nodeId?: string;
+    nodeType?: string;
+    message?: string;
+    at?: string;
+  }) => void;
+  clearRun: () => void;
 }
 
 function uid(prefix = "n") {
@@ -137,7 +166,76 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
       edges: [],
       selectedNodeId: null,
       dirty: false,
+      activeRun: null,
     }),
+
+  activeRun: null,
+
+  startRun: (runId) =>
+    set({
+      activeRun: {
+        runId,
+        status: "running",
+        nodeStates: {},
+        activeEdgeIds: [],
+        logs: [],
+      },
+    }),
+
+  applyRunEvent: (event) =>
+    set((s) => {
+      if (!s.activeRun) return {};
+      const a = s.activeRun;
+      const nodeStates = { ...a.nodeStates };
+      let activeEdgeIds = a.activeEdgeIds;
+      let status = a.status;
+      const logs = a.logs.length > 500 ? a.logs.slice(-500) : a.logs.slice();
+      logs.push({
+        at: event.at ?? new Date().toISOString(),
+        type: event.type,
+        nodeId: event.nodeId,
+        nodeType: event.nodeType,
+        message: event.message,
+      });
+
+      if (event.nodeId) {
+        if (event.type === "node.start") {
+          nodeStates[event.nodeId] = "running";
+          // Light up incoming edges so the user sees data flow.
+          activeEdgeIds = s.edges
+            .filter((e) => e.target === event.nodeId)
+            .map((e) => e.id);
+        } else if (event.type === "node.complete") {
+          nodeStates[event.nodeId] = "complete";
+        } else if (event.type === "node.error") {
+          nodeStates[event.nodeId] =
+            nodeStates[event.nodeId] === undefined ? "skipped" : "error";
+        }
+      }
+
+      if (event.type === "run.complete") status = "completed";
+      else if (event.type === "run.failed") status = "failed";
+      else if (event.type === "run.cancelled") status = "cancelled";
+      else if (event.type === "run.awaiting_approval") status = "awaiting_approval";
+
+      const terminal =
+        status === "completed" ||
+        status === "failed" ||
+        status === "cancelled" ||
+        status === "awaiting_approval";
+
+      return {
+        activeRun: {
+          ...a,
+          nodeStates,
+          activeEdgeIds: terminal ? [] : activeEdgeIds,
+          status,
+          logs,
+        },
+      };
+    }),
+
+  clearRun: () => set({ activeRun: null }),
 }));
 
 export function makeSeedTriggerManual(): WFNode {
