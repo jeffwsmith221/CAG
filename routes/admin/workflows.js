@@ -265,6 +265,80 @@ router.post('/agents/:key/eval/run', async (req, res) => {
   res.json({ runs: cases.length, passed, pass_rate: cases.length ? passed / cases.length : 0, results: out });
 });
 
+// ── Aggregated current-values list across all players, with trend history
+//    used by the sparkline in the admin player-stats dashboard.
+router.get('/sync/player-stats/current', (req, res) => {
+  const rows = db.prepare(`
+    SELECT e.id, e.name, e.role_label, e.active,
+           c.season, c.appearances, c.goals, c.assists, c.yellow_cards, c.red_cards,
+           c.rating, c.market_value_eur, c.captured_at, c.provider, c.external_id
+    FROM dashboard_entities e
+    LEFT JOIN player_stats_current c ON c.entity_id = e.id
+    WHERE e.type='player' AND COALESCE(e.archived,0)=0
+    ORDER BY COALESCE(c.goals,-1) DESC, e.name ASC
+  `).all();
+  // Last 12 captures per player for the sparkline (goals series).
+  const hist = db.prepare(`
+    SELECT entity_id, captured_at, goals, assists, market_value_eur, rating
+    FROM player_stats_snapshots
+    WHERE entity_id IN (SELECT id FROM dashboard_entities WHERE type='player')
+    ORDER BY captured_at ASC
+  `).all();
+  const history = {};
+  for (const h of hist) {
+    (history[h.entity_id] = history[h.entity_id] || []).push(h);
+  }
+  // Trim each to last 12.
+  for (const id of Object.keys(history)) history[id] = history[id].slice(-12);
+  res.json({ rows, history });
+});
+
+// ── External-provider search for the manual mapping widget.
+//    GET /api/admin/sync/player/:id/search?provider=football_data&q=Adopo
+router.get('/sync/player/:id/search', async (req, res) => {
+  const id = req.params.id;
+  const ent = db.prepare('SELECT id, type, name FROM dashboard_entities WHERE id=?').get(id);
+  if (!ent) return res.status(404).json({ error: 'unknown_entity' });
+  if (ent.type !== 'player') return res.status(400).json({ error: 'not_player' });
+  const provider = req.query.provider || 'football_data';
+  const q = String(req.query.q || ent.name || '').trim();
+  if (provider !== 'football_data') return res.status(400).json({ error: 'unsupported_provider' });
+  const fd = require('../../lib/providers/football-data');
+  if (!fd.isConfigured()) return res.status(400).json({ error: 'provider_not_configured', message: 'Set FOOTBALL_DATA_API_KEY to enable provider search.' });
+  try {
+    const hits = await fd.searchPlayer(q);
+    res.json({ provider, query: q, hits });
+  } catch (e) {
+    res.status(500).json({ error: 'search_failed', message: e.message });
+  }
+});
+
+// ── Manual mapping confirm/override.
+//    POST /api/admin/sync/player/:id/map  { provider, external_id, external_url?, verified? }
+router.post('/sync/player/:id/map', requireRole('editor'), (req, res) => {
+  const id = req.params.id;
+  const ent = db.prepare('SELECT id, type FROM dashboard_entities WHERE id=?').get(id);
+  if (!ent) return res.status(404).json({ error: 'unknown_entity' });
+  if (ent.type !== 'player') return res.status(400).json({ error: 'not_player' });
+  const { provider, external_id, external_url, verified } = req.body || {};
+  if (!provider || !external_id) return res.status(400).json({ error: 'bad_input' });
+  const before = db.prepare(`SELECT * FROM entity_external_refs WHERE entity_id=? AND provider=?`).get(id, provider);
+  db.prepare(`INSERT INTO entity_external_refs (id, entity_id, provider, external_id, external_url, verified, last_verified_at, updated_at)
+              VALUES (?,?,?,?,?,?,?,CURRENT_TIMESTAMP)
+              ON CONFLICT(entity_id, provider) DO UPDATE SET
+                external_id=excluded.external_id, external_url=excluded.external_url,
+                verified=excluded.verified, last_verified_at=excluded.last_verified_at,
+                updated_at=CURRENT_TIMESTAMP`).run(
+    before ? before.id : uuid(), id, provider, String(external_id),
+    external_url || null, verified ? 1 : 0,
+    verified ? new Date().toISOString() : null,
+  );
+  const after = db.prepare(`SELECT * FROM entity_external_refs WHERE entity_id=? AND provider=?`).get(id, provider);
+  logAudit({ user: req.user, action: before ? 'update' : 'create',
+             resource_type: 'entity_external_refs', resource_id: after.id, before, after, ip: req.ip });
+  res.json({ ok: true, ref: after });
+});
+
 // ── Read current state for the per-entity Stats panel (Task #10).
 router.get('/sync/player/:id/state', (req, res) => {
   const id = req.params.id;

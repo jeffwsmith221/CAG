@@ -99,6 +99,7 @@ function navigateFromHash() {
   else if (parts[0] === 'workflows' && parts[1])
                                         state.view = { type: 'workflow', key: parts[1] };
   else if (parts[0] === 'workflows')    state.view = { type: 'workflows' };
+  else if (parts[0] === 'player-stats') state.view = { type: 'player_stats' };
   else if (parts[0] === 'approvals')    state.view = { type: 'approvals' };
   else if (parts[0] === 'notifications') state.view = { type: 'notifications' };
   else                                  state.view = { type: 'home' };
@@ -179,6 +180,7 @@ function renderSidebar() {
   }
   const ops = el('div', { class: 'sb-group' }, el('div', { class: 'sb-group-title' }, 'Automation'));
   ops.appendChild(el('a', { class: 'sb-link' + (state.view && (state.view.type === 'workflows' || state.view.type === 'workflow') ? ' active' : ''), onClick: () => go('/workflows') }, '🤖 Workflows'));
+  ops.appendChild(el('a', { class: 'sb-link' + (state.view && state.view.type === 'player_stats' ? ' active' : ''), onClick: () => go('/player-stats') }, '⚽ Player stats'));
   ops.appendChild(el('a', { class: 'sb-link' + (state.view && state.view.type === 'approvals' ? ' active' : ''), onClick: () => go('/approvals') }, '✓ Approval queue'));
   ops.appendChild(el('a', { class: 'sb-link' + (state.view && state.view.type === 'notifications' ? ' active' : ''), onClick: () => go('/notifications') }, '🔔 Notifications'));
   sb.appendChild(ops);
@@ -226,6 +228,7 @@ function renderMain() {
   if (v.type === 'password') return renderPassword(main);
   if (v.type === 'workflows')    return renderWorkflows(main);
   if (v.type === 'workflow')     return renderWorkflowDetail(main, v.key);
+  if (v.type === 'player_stats') return renderPlayerStats(main);
   if (v.type === 'approvals')    return renderApprovals(main);
   if (v.type === 'notifications') return renderNotifications(main);
 }
@@ -486,12 +489,106 @@ async function renderEdit(main, key, id) {
   }
 }
 
+// ── /player-stats — aggregated current values + sparklines ──
+async function renderPlayerStats(main) {
+  main.appendChild(renderTopbar('<b>Player stats</b>', [
+    el('button', { class: 'btn small primary', onClick: () => runStatsAll() }, 'Sync all players'),
+  ]));
+  main.appendChild(el('div', { class: 'page-title' }, 'Player Stats — current values'));
+  main.appendChild(el('div', { class: 'page-sub' }, 'Most recent snapshot per player, sourced from configured external providers. Sparkline shows goals across the last 12 snapshots.'));
+  const body = el('div', {}, el('div', { class: 'page-sub' }, 'Loading…'));
+  main.appendChild(body);
+  try {
+    const data = await api('/sync/player-stats/current');
+    body.innerHTML = '';
+    if (!data.rows.length) {
+      body.appendChild(el('div', { class: 'empty', style: 'padding:16px;' }, 'No players in roster.'));
+      return;
+    }
+    const t = el('table', { class: 'data-table' },
+      el('thead', {}, el('tr', {},
+        el('th', {}, 'Player'),
+        el('th', {}, 'Captured'),
+        el('th', {}, 'Goals'),
+        el('th', {}, 'Assists'),
+        el('th', {}, 'Y/R'),
+        el('th', {}, 'Rating'),
+        el('th', {}, 'Market €'),
+        el('th', {}, 'Goals trend'),
+        el('th', { style: 'text-align:right;' }, 'Actions'),
+      )),
+      el('tbody', {}, ...data.rows.map(r => el('tr', {},
+        el('td', {},
+          el('a', { onClick: () => go('/resource/dashboard_entities/' + encodeURIComponent(r.id)), style: 'color:var(--bl);cursor:pointer;font-weight:600;' }, r.name),
+          el('div', { style: 'font-size:10px; color:var(--t3);' }, r.role_label || ''),
+        ),
+        el('td', { style: 'font-size:11px; color:var(--t2);' }, r.captured_at ? new Date(r.captured_at).toLocaleString() : '—'),
+        el('td', {}, r.goals ?? '—'),
+        el('td', {}, r.assists ?? '—'),
+        el('td', {}, r.captured_at ? `${r.yellow_cards ?? 0}/${r.red_cards ?? 0}` : '—'),
+        el('td', {}, r.rating ?? '—'),
+        el('td', {}, r.market_value_eur ? '€' + Number(r.market_value_eur).toLocaleString() : '—'),
+        el('td', {}, sparkline((data.history[r.id] || []).map(h => h.goals || 0))),
+        el('td', { class: 'actions' },
+          el('button', { class: 'btn small', onClick: () => quickSync(r.id, body) }, 'Sync'),
+        ),
+      )))
+    );
+    body.appendChild(el('div', { class: 'table-wrap' }, t));
+  } catch (e) {
+    body.innerHTML = '';
+    body.appendChild(el('div', { class: 'empty' }, 'Error: ' + e.message));
+  }
+
+  async function runStatsAll() {
+    if (!confirm('Sync every active player against the configured providers? This counts against the daily provider quota.')) return;
+    try {
+      await api('/jobs/player_stats_sync/run', { method: 'POST', body: { input: {} } });
+      toast('Player stats sync started.');
+      setTimeout(() => renderPlayerStats($('#main').replaceChildren ? (function(){ const m = $('#main'); m.innerHTML=''; return m; })() : $('#main')), 1500);
+    } catch (e) { toast(e.message, true); }
+  }
+  async function quickSync(id, panel) {
+    try {
+      await api('/sync/player/' + encodeURIComponent(id), { method: 'POST', body: { kind: 'both' } });
+      toast('Synced ' + id);
+      panel.innerHTML = ''; panel.appendChild(el('div', { class: 'page-sub' }, 'Refreshing…'));
+      renderPlayerStats($('#main'));
+    } catch (e) { toast(e.message, true); }
+  }
+}
+
+// Inline SVG sparkline (no deps). Renders 0/empty series as a flat baseline.
+function sparkline(series) {
+  const w = 80, h = 22, pad = 2;
+  if (!series.length) return el('div', { style: 'color:var(--t3); font-size:10px;' }, '—');
+  const max = Math.max(1, ...series);
+  const min = Math.min(0, ...series);
+  const stepX = (w - pad * 2) / Math.max(1, series.length - 1);
+  const scale = v => h - pad - ((v - min) / Math.max(1, (max - min))) * (h - pad * 2);
+  const pts = series.map((v, i) => `${pad + i * stepX},${scale(v)}`).join(' ');
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(svgNS, 'svg');
+  svg.setAttribute('width', w); svg.setAttribute('height', h);
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  const poly = document.createElementNS(svgNS, 'polyline');
+  poly.setAttribute('points', pts);
+  poly.setAttribute('fill', 'none');
+  poly.setAttribute('stroke', 'var(--bl, #4a8df0)');
+  poly.setAttribute('stroke-width', '1.5');
+  poly.setAttribute('stroke-linecap', 'round');
+  poly.setAttribute('stroke-linejoin', 'round');
+  svg.appendChild(poly);
+  return svg;
+}
+
 // ── Player external-sync stats panel ──
 function renderStatsPanel(entityId, record) {
   const wrap = el('div', { class: 'form-grid', style: 'margin-top:18px; grid-template-columns:1fr;' });
   wrap.appendChild(el('div', { style: 'display:flex; gap:8px; align-items:center; flex-wrap:wrap;' },
     el('div', { style: 'font-size:13px; font-weight:700;' }, '⚽ Player stats & external sync'),
     el('div', { class: 'right', style: 'margin-left:auto; display:flex; gap:6px;' },
+      el('button', { class: 'btn small', onClick: () => openMappingDialog(entityId, record) }, 'Link / override ID'),
       el('button', { class: 'btn small', onClick: () => syncEntity(entityId, 'stats') }, 'Sync stats'),
       el('button', { class: 'btn small', onClick: () => syncEntity(entityId, 'social') }, 'Sync social'),
       el('button', { class: 'btn small primary', onClick: () => syncEntity(entityId, 'both') }, 'Sync both'),
@@ -561,6 +658,64 @@ async function refreshStatsPanel(entityId, body) {
     body.innerHTML = '';
     body.appendChild(el('div', { class: 'empty' }, 'Error: ' + e.message));
   }
+}
+
+// Provider search/confirm dialog for the manual mapping widget.
+function openMappingDialog(entityId, record) {
+  const provSel = el('select', {},
+    el('option', { value: 'football_data' }, 'football_data')
+  );
+  const qIn = el('input', { type: 'search', placeholder: 'Search by name…', value: (record && record.name) || '' });
+  const verifyChk = el('input', { type: 'checkbox' }); verifyChk.checked = true;
+  const status = el('div', { class: 'page-sub', style: 'margin:8px 0;' }, 'Type a name and click Search.');
+  const results = el('div', { class: 'table-wrap' });
+  async function doSearch() {
+    status.textContent = 'Searching…'; results.innerHTML = '';
+    try {
+      const r = await api('/sync/player/' + encodeURIComponent(entityId) + '/search?provider=' + encodeURIComponent(provSel.value) + '&q=' + encodeURIComponent(qIn.value));
+      status.textContent = `${r.hits.length} match${r.hits.length===1?'':'es'} for “${r.query}”.`;
+      results.innerHTML = '';
+      results.appendChild(el('table', { class: 'data-table' },
+        el('thead', {}, el('tr', {}, el('th',{},'Score'), el('th',{},'Name'), el('th',{},'Pos'), el('th',{},'External ID'), el('th',{}, 'Action'))),
+        el('tbody', {}, ...r.hits.map(h => el('tr', {},
+          el('td', {}, String(h.score)),
+          el('td', {}, h.name),
+          el('td', {}, h.position || '—'),
+          el('td', {}, h.id),
+          el('td', { class: 'actions' },
+            el('button', { class: 'btn small primary', onClick: () => apply(r.provider, h.id, h.name) }, 'Use this'),
+          ),
+        )))
+      ));
+    } catch (e) { status.textContent = 'Error: ' + e.message; }
+  }
+  async function apply(provider, external_id, name) {
+    try {
+      await api('/sync/player/' + encodeURIComponent(entityId) + '/map', {
+        method: 'POST',
+        body: { provider, external_id, external_url: 'https://www.football-data.org/v4/persons/' + external_id, verified: verifyChk.checked ? 1 : 0 },
+      });
+      toast('Linked → ' + name);
+      closeModal();
+      const body = document.getElementById('stats-panel-body');
+      if (body) refreshStatsPanel(entityId, body);
+    } catch (e) { toast(e.message, true); }
+  }
+  openModal('Link external ID — ' + (record && record.name ? record.name : entityId),
+    el('div', {},
+      el('div', { class: 'form-grid', style: 'grid-template-columns: 160px 1fr; align-items:center; gap:8px;' },
+        el('label', {}, 'Provider'), provSel,
+        el('label', {}, 'Search'),   qIn,
+        el('label', {}, 'Mark verified'), verifyChk,
+      ),
+      status, results,
+    ),
+    [
+      el('button', { class: 'btn', onClick: closeModal }, 'Cancel'),
+      el('button', { class: 'btn primary', onClick: doSearch }, 'Search'),
+    ]
+  );
+  setTimeout(() => qIn.focus(), 50);
 }
 
 async function syncEntity(id, kind) {
