@@ -97,12 +97,16 @@ module.exports = function applySyncSchema(db) {
   // Latest-per-(entity,provider) view used by the AI agents and dashboard.
   db.exec(`
     DROP VIEW IF EXISTS player_stats_current;
+    -- "Current" is defined as the single most recent snapshot per player
+    -- across providers — NOT per (player, provider). This avoids duplicate
+    -- rows in admin lists when a player has refs to multiple providers.
+    -- The chosen provider is whichever ran most recently for that player.
     CREATE VIEW player_stats_current AS
     SELECT s.* FROM player_stats_snapshots s
     JOIN (
-      SELECT entity_id, provider, MAX(captured_at) AS cap FROM player_stats_snapshots
-      GROUP BY entity_id, provider
-    ) m ON m.entity_id = s.entity_id AND m.provider = s.provider AND m.cap = s.captured_at;
+      SELECT entity_id, MAX(captured_at) AS cap FROM player_stats_snapshots
+      GROUP BY entity_id
+    ) m ON m.entity_id = s.entity_id AND m.cap = s.captured_at;
 
     DROP VIEW IF EXISTS player_social_current;
     CREATE VIEW player_social_current AS

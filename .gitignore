@@ -1,4 +1,9 @@
 node_modules/
 db/cagliari.db
+db/cagliari.db-wal
+db/cagliari.db-shm
+db/*.db
+db/*.db-wal
+db/*.db-shm
 .env
 *.log
