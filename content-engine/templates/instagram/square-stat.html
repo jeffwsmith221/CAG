@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="{{LANGUAGE}}">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    width: 1080px; height: 1080px; overflow: hidden;
+    font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+    background: radial-gradient(ellipse at top, #0F2B5C 0%, #061029 70%, #03081B 100%);
+    color: #FFFFFF; position: relative;
+  }
+  .pattern {
+    position: absolute; inset: 0;
+    background: radial-gradient(circle at 20% 80%, rgba(200,16,46,0.25) 0%, transparent 50%);
+  }
+  .logo { position: absolute; top: 40px; left: 40px; width: 72px; height: 72px; object-fit: contain; }
+  .label {
+    position: absolute; top: 56px; right: 40px;
+    font-size: 14px; font-weight: 800; letter-spacing: 0.22em;
+    text-transform: uppercase; color: #1BA3B8;
+  }
+  .stat {
+    position: absolute; top: 50%; left: 0; right: 0;
+    transform: translateY(-58%); text-align: center;
+  }
+  .stat-value {
+    font-size: 460px; font-weight: 900; line-height: 0.9;
+    letter-spacing: -0.06em; color: #FFFFFF;
+    text-shadow: 0 24px 60px rgba(200,16,46,0.45);
+    font-style: italic;
+  }
+  .stat-unit {
+    display: inline-block; font-size: 80px; font-weight: 800;
+    color: #C8102E; vertical-align: top; margin-left: 14px; margin-top: 90px;
+    letter-spacing: -0.02em;
+  }
+  .context {
+    position: absolute; bottom: 88px; left: 60px; right: 60px;
+    text-align: center;
+  }
+  .headline {
+    font-size: {{HEADLINE_SIZE}}px; font-weight: 800; line-height: 1.05;
+    letter-spacing: -0.02em; margin-bottom: 12px;
+  }
+  .subheadline {
+    font-size: 22px; color: rgba(255,255,255,0.75); font-weight: 400;
+    line-height: 1.4; max-width: 800px; margin: 0 auto;
+  }
+  .accent-line {
+    width: 80px; height: 4px; background: #C8102E;
+    margin: 0 auto 18px; border-radius: 999px;
+  }
+  .watermark {
+    position: absolute; bottom: 32px; right: 40px;
+    font-size: 13px; color: rgba(255,255,255,0.4);
+    font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+  }
+</style></head>
+<body>
+  <div class="pattern"></div>
+  <img class="logo" src="{{CLUB_LOGO_URL}}" alt="Cagliari Calcio">
+  <div class="label">{{LABEL_TEXT}}</div>
+  <div class="stat">
+    <span class="stat-value">{{STAT_VALUE}}</span>{{#if STAT_UNIT}}<span class="stat-unit">{{STAT_UNIT}}</span>{{/if}}
+  </div>
+  <div class="context">
+    <div class="accent-line"></div>
+    <div class="headline">{{HEADLINE}}</div>
+    {{#if SUBHEADLINE}}<div class="subheadline">{{SUBHEADLINE}}</div>{{/if}}
+  </div>
+  <div class="watermark">cagliaricalcio.com</div>
+</body></html>

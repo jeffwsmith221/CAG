@@ -212,25 +212,54 @@ async function persistBatch(
       language: inferredLanguage,
       status: "draft",
       items: {
-        create: unique.map((c) => ({
-          platform: c.platform ?? "instagram",
-          format: c.format ?? "square",
-          language: c.language ?? "en",
-          templateId: c.templateId ?? "",
-          copyText: c.copy?.caption ?? c.copy?.bodyText ?? "",
-          hashtags: (c.copy?.hashtags ?? []).join(" "),
-          htmlContent: c.html ?? "",
-          imagePath: c.imagePath ?? null,
-          videoPath: c.videoPath ?? null,
-          videoJobId: c.videoJobId ?? null,
-          status: "ready",
-          metadata: JSON.stringify({
-            copy: c.copy,
-            variables: c.variables,
-            agentCalls: c.agentCalls,
-            ...c.meta,
-          }),
-        })),
+        create: unique.map((c) => {
+          // If a Scheduler ran upstream and produced an absolute publishAt,
+          // copy it into the column so the schedule worker + admin calendar
+          // can see it. Past timestamps still count — the worker will pick
+          // them up on the next tick.
+          let scheduledFor: Date | null = null;
+          const sched = c.meta.schedule as
+            | { mode?: string; publishAt?: string | null }
+            | undefined;
+          if (sched?.publishAt) {
+            const d = new Date(sched.publishAt);
+            if (!Number.isNaN(d.getTime())) scheduledFor = d;
+          }
+          // If a Publish handler already ran inline, capture its result and
+          // mark the item as published immediately.
+          const publish = c.meta.publish as Record<string, unknown> | undefined;
+          const wasPublished =
+            publish &&
+            typeof publish === "object" &&
+            "postId" in publish &&
+            typeof publish.postId === "string";
+          return {
+            platform: c.platform ?? "instagram",
+            format: c.format ?? "square",
+            language: c.language ?? "en",
+            templateId: c.templateId ?? "",
+            copyText: c.copy?.caption ?? c.copy?.bodyText ?? "",
+            hashtags: (c.copy?.hashtags ?? []).join(" "),
+            htmlContent: c.html ?? "",
+            imagePath: c.imagePath ?? null,
+            videoPath: c.videoPath ?? null,
+            videoJobId: c.videoJobId ?? null,
+            status: wasPublished ? "published" : "ready",
+            publishedAt: wasPublished && publish && "publishedAt" in publish
+              ? new Date(String(publish.publishedAt))
+              : null,
+            scheduledFor,
+            metadata: JSON.stringify({
+              copy: c.copy,
+              variables: c.variables,
+              agentCalls: c.agentCalls,
+              ...c.meta,
+              publish: publish
+                ? { [c.platform ?? "instagram"]: publish }
+                : undefined,
+            }),
+          };
+        }),
       },
     },
   });

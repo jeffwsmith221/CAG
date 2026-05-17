@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { useLocale } from "@/lib/i18n/useLocale";
 
 interface BatchSummary {
   id: string;
@@ -29,11 +30,27 @@ const ITEM_STATUS_OPTIONS = ["", "ready", "approved", "rejected", "published"];
 export function ContentList() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { locale } = useLocale();
   const [batches, setBatches] = useState<BatchSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [platform, setPlatform] = useState(() => searchParams.get("platform") ?? "");
-  const [language, setLanguage] = useState(() => searchParams.get("language") ?? "");
+  // Default the language filter to the active admin locale (EN/IT). If the
+  // URL already specifies one, it wins. Reviewers usually want to see the
+  // language they're working in first; they can still flip to "All" or the
+  // other locale via the dropdown.
+  const [language, setLanguage] = useState(
+    () => searchParams.get("language") ?? (locale === "it" ? "it" : "en"),
+  );
+  // Keep the language filter in sync when the user flips the top-bar
+  // switcher, unless the user has explicitly overridden it via the URL.
+  useEffect(() => {
+    const urlLang = searchParams.get("language");
+    if (urlLang) return;
+    const target = locale === "it" ? "it" : "en";
+    setLanguage((prev) => (prev === "en" || prev === "it" || prev === "" ? target : prev));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [locale]);
   const [status, setStatus] = useState(() => searchParams.get("status") ?? "");
   const [itemStatus, setItemStatus] = useState(() => searchParams.get("itemStatus") ?? "");
   const [from, setFrom] = useState(() => searchParams.get("from") ?? "");

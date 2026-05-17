@@ -3,13 +3,8 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-
-const NAV = [
-  { href: "/admin/dashboard", label: "Dashboard" },
-  { href: "/admin/content", label: "Content" },
-  { href: "/admin/workflows", label: "Workflows" },
-  { href: "/admin/templates", label: "Templates" },
-];
+import { useLocale } from "@/lib/i18n/useLocale";
+import { LanguageSwitcher } from "./language-switcher";
 
 export interface AdminShellProps {
   pendingApprovals?: number;
@@ -20,6 +15,15 @@ export function AdminShell({ pendingApprovals = 0, children }: AdminShellProps) 
   const pathname = usePathname();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+  const { t } = useLocale();
+
+  const NAV = [
+    { href: "/admin/dashboard", label: t.nav.dashboard, key: "dashboard" },
+    { href: "/admin/content", label: t.nav.content, key: "content" },
+    { href: "/admin/schedule", label: t.nav.schedule, key: "schedule" },
+    { href: "/admin/workflows", label: t.nav.workflows, key: "workflows" },
+    { href: "/admin/templates", label: t.nav.templates, key: "templates" },
+  ];
 
   const logout = async () => {
     setBusy(true);
@@ -52,7 +56,7 @@ export function AdminShell({ pendingApprovals = 0, children }: AdminShellProps) 
                     }`}
                   >
                     {n.label}
-                    {n.label === "Content" && pendingApprovals > 0 && (
+                    {n.key === "content" && pendingApprovals > 0 && (
                       <span className="ml-1.5 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-emerald-500 px-1 text-[9px] font-bold text-black">
                         {pendingApprovals > 99 ? "99+" : pendingApprovals}
                       </span>
@@ -62,14 +66,17 @@ export function AdminShell({ pendingApprovals = 0, children }: AdminShellProps) 
               })}
             </nav>
           </div>
-          <button
-            type="button"
-            onClick={logout}
-            disabled={busy}
-            className="rounded-md border border-white/10 px-3 py-1.5 text-xs text-white/70 hover:bg-white/5 disabled:opacity-50"
-          >
-            {busy ? "…" : "Sign out"}
-          </button>
+          <div className="flex items-center gap-2">
+            <LanguageSwitcher />
+            <button
+              type="button"
+              onClick={logout}
+              disabled={busy}
+              className="rounded-md border border-white/10 px-3 py-1.5 text-xs text-white/70 hover:bg-white/5 disabled:opacity-50"
+            >
+              {busy ? "…" : t.nav.signOut}
+            </button>
+          </div>
         </div>
       </header>
       {children}

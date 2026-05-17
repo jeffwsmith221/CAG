@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="{{LANGUAGE}}">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    width: 1080px; height: 1080px; overflow: hidden;
+    font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+    background: #F4F4F7; color: #0A1B3D; position: relative;
+  }
+  .top {
+    height: 160px;
+    background: linear-gradient(135deg, #0A1B3D 0%, #C8102E 100%);
+    color: #FFFFFF;
+    padding: 26px 40px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .top-left { display: flex; align-items: center; gap: 16px; }
+  .logo { width: 60px; height: 60px; object-fit: contain; }
+  .top-text { display: flex; flex-direction: column; gap: 6px; }
+  .top-label {
+    font-size: 12px; font-weight: 800; letter-spacing: 0.24em;
+    text-transform: uppercase; color: #1BA3B8;
+  }
+  .top-headline {
+    font-size: 28px; font-weight: 900; letter-spacing: -0.01em;
+  }
+  .savings {
+    text-align: right;
+  }
+  .savings-callout {
+    font-size: 11px; font-weight: 800; letter-spacing: 0.2em;
+    text-transform: uppercase; color: rgba(255,255,255,0.75);
+  }
+  .savings-value {
+    font-size: 56px; font-weight: 900; line-height: 1;
+    letter-spacing: -0.03em; margin-top: 2px;
+  }
+  .grid {
+    position: absolute; top: 180px; left: 40px; right: 40px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  .item {
+    background: #FFFFFF; border-radius: 14px;
+    padding: 16px; height: 340px;
+    display: flex; flex-direction: column;
+    box-shadow: 0 6px 20px rgba(10,27,61,0.06);
+  }
+  .item-image {
+    flex: 1;
+    background-size: contain; background-position: center;
+    background-repeat: no-repeat; background-color: #F0F2F8;
+    border-radius: 10px;
+  }
+  .item-meta { padding-top: 12px; }
+  .item-name {
+    font-size: 16px; font-weight: 800;
+    color: #0A1B3D; margin-bottom: 4px;
+    letter-spacing: -0.01em;
+  }
+  .item-price {
+    font-size: 14px; font-weight: 700; color: #C8102E;
+    letter-spacing: 0.04em;
+  }
+  .bottom {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    background: #0A1B3D; color: #FFFFFF;
+    padding: 30px 40px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .bundle-title {
+    font-size: {{HEADLINE_SIZE}}px; font-weight: 900;
+    letter-spacing: -0.02em; line-height: 1.1;
+    max-width: 620px;
+  }
+  .bundle-price-row {
+    text-align: right;
+  }
+  .bundle-price-label {
+    font-size: 11px; font-weight: 800; letter-spacing: 0.2em;
+    color: rgba(255,255,255,0.6); text-transform: uppercase;
+  }
+  .bundle-price {
+    font-size: 48px; font-weight: 900; color: #FFFFFF;
+    letter-spacing: -0.02em; margin-top: 4px;
+  }
+  .cta {
+    display: inline-block; background: #C8102E; color: #FFFFFF;
+    padding: 12px 22px; font-size: 13px; font-weight: 900;
+    letter-spacing: 0.18em; text-transform: uppercase;
+    border-radius: 8px; margin-top: 8px;
+  }
+</style></head>
+<body>
+  <div class="top">
+    <div class="top-left">
+      <img class="logo" src="{{CLUB_LOGO_URL}}" alt="Cagliari Calcio">
+      <div class="top-text">
+        <div class="top-label">{{LABEL_TEXT}}</div>
+        <div class="top-headline">{{HEADLINE_SUBTITLE}}</div>
+      </div>
+    </div>
+    <div class="savings">
+      <div class="savings-callout">{{SAVINGS_LABEL}}</div>
+      <div class="savings-value">{{SAVINGS_VALUE}}</div>
+    </div>
+  </div>
+  <div class="grid">
+    {{#each ITEMS}}
+    <div class="item">
+      <div class="item-image" style="background-image:url('{{this.image}}')"></div>
+      <div class="item-meta">
+        <div class="item-name">{{this.name}}</div>
+        <div class="item-price">{{this.price}}</div>
+      </div>
+    </div>
+    {{/each}}
+  </div>
+  <div class="bottom">
+    <div class="bundle-title">{{HEADLINE}}</div>
+    <div class="bundle-price-row">
+      <div class="bundle-price-label">{{BUNDLE_PRICE_LABEL}}</div>
+      <div class="bundle-price">{{BUNDLE_PRICE}}</div>
+      <div class="cta">{{CTA_TEXT}}</div>
+    </div>
+  </div>
+</body></html>

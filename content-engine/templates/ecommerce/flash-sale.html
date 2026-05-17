@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="{{LANGUAGE}}">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    width: 1080px; height: 1080px; overflow: hidden;
+    font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+    background: #C8102E; color: #FFFFFF; position: relative;
+  }
+  .stripes {
+    position: absolute; inset: 0;
+    background-image:
+      repeating-linear-gradient(135deg,
+        rgba(0,0,0,0.0) 0 60px,
+        rgba(0,0,0,0.08) 60px 80px);
+  }
+  .bolt {
+    position: absolute; top: 60px; right: 60px;
+    width: 240px; height: 240px;
+    background: #FFD400;
+    clip-path: polygon(45% 0, 100% 38%, 60% 38%, 100% 60%, 55% 100%, 70% 60%, 30% 60%);
+    opacity: 0.18;
+  }
+  .top {
+    position: absolute; top: 50px; left: 60px;
+    display: flex; align-items: center; gap: 18px;
+  }
+  .logo { width: 64px; height: 64px; object-fit: contain; }
+  .top-label {
+    font-size: 14px; font-weight: 900; letter-spacing: 0.28em;
+    text-transform: uppercase;
+  }
+  .flash-text {
+    position: absolute; top: 200px; left: 0; right: 0;
+    text-align: center;
+  }
+  .flash-mega {
+    font-size: 220px; font-weight: 900; font-style: italic;
+    letter-spacing: -0.05em; line-height: 0.85;
+    color: #FFFFFF;
+    text-shadow: 0 16px 60px rgba(0,0,0,0.3);
+  }
+  .flash-sub {
+    font-size: 36px; font-weight: 900; letter-spacing: 0.16em;
+    text-transform: uppercase; margin-top: 10px;
+    color: #FFD400;
+  }
+  .countdown {
+    display: flex; justify-content: center; gap: 18px;
+    margin-top: 48px;
+  }
+  .cd-box {
+    background: rgba(0,0,0,0.35);
+    border: 2px solid rgba(255,255,255,0.35);
+    border-radius: 14px; padding: 18px 14px;
+    min-width: 154px;
+  }
+  .cd-value {
+    font-size: 80px; font-weight: 900; line-height: 1;
+    letter-spacing: -0.04em; color: #FFFFFF;
+  }
+  .cd-label {
+    font-size: 14px; font-weight: 800; letter-spacing: 0.22em;
+    text-transform: uppercase; color: rgba(255,255,255,0.85);
+    margin-top: 6px;
+  }
+  .bottom {
+    position: absolute; bottom: 60px; left: 60px; right: 60px;
+    text-align: center;
+  }
+  .discount-pill {
+    display: inline-block; background: #FFFFFF; color: #C8102E;
+    padding: 16px 34px; font-size: 24px; font-weight: 900;
+    letter-spacing: 0.18em; text-transform: uppercase; border-radius: 999px;
+    margin-bottom: 20px;
+  }
+  .headline {
+    font-size: {{HEADLINE_SIZE}}px; font-weight: 900;
+    letter-spacing: -0.02em; line-height: 1.05; margin-bottom: 14px;
+  }
+  .cta {
+    display: inline-block; background: #0A1B3D; color: #FFFFFF;
+    padding: 22px 40px; font-size: 20px; font-weight: 900;
+    letter-spacing: 0.18em; text-transform: uppercase; border-radius: 12px;
+    margin-top: 14px;
+  }
+</style></head>
+<body>
+  <div class="stripes"></div>
+  <div class="bolt"></div>
+  <div class="top">
+    <img class="logo" src="{{CLUB_LOGO_URL}}" alt="Cagliari Calcio">
+    <div class="top-label">{{LABEL_TEXT}}</div>
+  </div>
+  <div class="flash-text">
+    <div class="flash-mega">{{FLASH_TEXT}}</div>
+    <div class="flash-sub">{{FLASH_SUBTEXT}}</div>
+    <div class="countdown">
+      {{#each COUNTDOWN}}
+      <div class="cd-box">
+        <div class="cd-value">{{this.value}}</div>
+        <div class="cd-label">{{this.label}}</div>
+      </div>
+      {{/each}}
+    </div>
+  </div>
+  <div class="bottom">
+    {{#if DISCOUNT_TEXT}}<div class="discount-pill">{{DISCOUNT_TEXT}}</div>{{/if}}
+    <div class="headline">{{HEADLINE}}</div>
+    <div class="cta">{{CTA_TEXT}}</div>
+  </div>
+</body></html>

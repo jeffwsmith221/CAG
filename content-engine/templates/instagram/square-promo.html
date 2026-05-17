@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="{{LANGUAGE}}">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    width: 1080px; height: 1080px; overflow: hidden;
+    font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+    background: #F4F4F7; color: #0A1B3D; position: relative;
+  }
+  .product {
+    position: absolute; inset: 0;
+    background-image: url('{{HERO_IMAGE_URL}}');
+    background-size: cover; background-position: center;
+  }
+  .scrim {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(255,255,255,0) 50%, rgba(10,27,61,0.95) 100%);
+  }
+  .logo { position: absolute; top: 36px; left: 36px; width: 64px; height: 64px; object-fit: contain;
+    filter: drop-shadow(0 4px 12px rgba(0,0,0,0.25)); }
+  .badge {
+    position: absolute; top: 50px; right: 40px;
+    background: #C8102E; color: #FFFFFF; padding: 12px 22px;
+    font-size: 14px; font-weight: 800; letter-spacing: 0.18em;
+    text-transform: uppercase; border-radius: 999px;
+    box-shadow: 0 8px 24px rgba(200,16,46,0.45);
+  }
+  .content {
+    position: absolute; bottom: 60px; left: 60px; right: 60px; color: #FFFFFF;
+  }
+  .label {
+    font-size: 14px; font-weight: 800; letter-spacing: 0.22em;
+    text-transform: uppercase; color: #1BA3B8; margin-bottom: 10px;
+  }
+  .headline {
+    font-size: {{HEADLINE_SIZE}}px; font-weight: 800; line-height: 1.05;
+    letter-spacing: -0.02em; margin-bottom: 16px;
+  }
+  .price-row { display: flex; align-items: baseline; gap: 14px; margin-bottom: 26px; }
+  .price { font-size: 56px; font-weight: 900; color: #FFFFFF; letter-spacing: -0.02em; }
+  .price-old {
+    font-size: 24px; color: rgba(255,255,255,0.55);
+    text-decoration: line-through; font-weight: 600;
+  }
+  .cta {
+    display: inline-block; background: #FFFFFF; color: #0A1B3D;
+    padding: 18px 32px; font-size: 16px; font-weight: 800;
+    letter-spacing: 0.16em; text-transform: uppercase; border-radius: 10px;
+  }
+</style></head>
+<body>
+  <div class="product"></div>
+  <div class="scrim"></div>
+  <img class="logo" src="{{CLUB_LOGO_URL}}" alt="Cagliari Calcio">
+  {{#if BADGE_TEXT}}<div class="badge">{{BADGE_TEXT}}</div>{{/if}}
+  <div class="content">
+    <div class="label">{{LABEL_TEXT}}</div>
+    <div class="headline">{{HEADLINE}}</div>
+    <div class="price-row">
+      <div class="price">{{PRICE}}</div>
+      {{#if PRICE_OLD}}<div class="price-old">{{PRICE_OLD}}</div>{{/if}}
+    </div>
+    <div class="cta">{{CTA_TEXT}}</div>
+  </div>
+</body></html>

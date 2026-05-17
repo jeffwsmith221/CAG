@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="{{LANGUAGE}}">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    width: 1080px; height: 1080px; overflow: hidden;
+    font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+    background: #FFFFFF; color: #0A1B3D; position: relative;
+  }
+  .product-bg {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(circle at 50% 30%, #FFFFFF 0%, #F0F2F8 60%, #DDE0EB 100%);
+  }
+  .product {
+    position: absolute; inset: 0;
+    background-image: url('{{HERO_IMAGE_URL}}');
+    background-size: contain; background-position: center 38%;
+    background-repeat: no-repeat;
+  }
+  .stripe-top {
+    position: absolute; top: 0; left: 0; right: 0; height: 120px;
+    background: linear-gradient(180deg, #C8102E 0%, #0A1B3D 100%);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 36px;
+    color: #FFFFFF;
+  }
+  .stripe-top .logo { width: 56px; height: 56px; object-fit: contain; }
+  .stripe-top .label {
+    font-size: 16px; font-weight: 900; letter-spacing: 0.28em;
+    text-transform: uppercase;
+  }
+  .badge {
+    position: absolute; top: 160px; right: 36px;
+    background: #C8102E; color: #FFFFFF;
+    width: 152px; height: 152px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    text-align: center; flex-direction: column;
+    font-weight: 900; letter-spacing: 0.06em;
+    box-shadow: 0 14px 36px rgba(200,16,46,0.4);
+    transform: rotate(-12deg);
+  }
+  .badge .b1 { font-size: 14px; letter-spacing: 0.18em; }
+  .badge .b2 { font-size: 36px; line-height: 1; margin-top: 4px; }
+  .badge .b3 { font-size: 12px; margin-top: 6px; opacity: 0.85; letter-spacing: 0.14em; }
+  .bottom-bar {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    background: linear-gradient(180deg, #0A1B3D 0%, #061029 100%);
+    padding: 32px 40px;
+    color: #FFFFFF;
+  }
+  .product-name {
+    font-size: {{HEADLINE_SIZE}}px; font-weight: 900;
+    letter-spacing: -0.02em; line-height: 1.05; margin-bottom: 8px;
+  }
+  .product-desc {
+    font-size: 18px; color: rgba(255,255,255,0.75);
+    font-weight: 400; margin-bottom: 22px; line-height: 1.4;
+  }
+  .price-row {
+    display: flex; align-items: baseline; gap: 16px;
+    justify-content: space-between;
+  }
+  .price-block { display: flex; align-items: baseline; gap: 14px; }
+  .price { font-size: 56px; font-weight: 900; color: #FFFFFF; letter-spacing: -0.02em; }
+  .price-old {
+    font-size: 24px; color: rgba(255,255,255,0.5);
+    text-decoration: line-through; font-weight: 600;
+  }
+  .cta {
+    display: inline-block; background: #FFFFFF; color: #0A1B3D;
+    padding: 18px 32px; font-size: 16px; font-weight: 900;
+    letter-spacing: 0.16em; text-transform: uppercase; border-radius: 12px;
+  }
+</style></head>
+<body>
+  <div class="product-bg"></div>
+  <div class="product"></div>
+  <div class="stripe-top">
+    <img class="logo" src="{{CLUB_LOGO_URL}}" alt="Cagliari Calcio">
+    <div class="label">{{LABEL_TEXT}}</div>
+  </div>
+  {{#if BADGE_HEADER}}
+  <div class="badge">
+    <div class="b1">{{BADGE_HEADER}}</div>
+    <div class="b2">{{BADGE_VALUE}}</div>
+    {{#if BADGE_FOOTER}}<div class="b3">{{BADGE_FOOTER}}</div>{{/if}}
+  </div>
+  {{/if}}
+  <div class="bottom-bar">
+    <div class="product-name">{{HEADLINE}}</div>
+    {{#if SUBHEADLINE}}<div class="product-desc">{{SUBHEADLINE}}</div>{{/if}}
+    <div class="price-row">
+      <div class="price-block">
+        <div class="price">{{PRICE}}</div>
+        {{#if PRICE_OLD}}<div class="price-old">{{PRICE_OLD}}</div>{{/if}}
+      </div>
+      <div class="cta">{{CTA_TEXT}}</div>
+    </div>
+  </div>
+</body></html>

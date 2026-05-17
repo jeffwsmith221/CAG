@@ -816,17 +816,96 @@ const handleApprovalGate: NodeHandler = async ({ log }) => {
 const handleScheduler: NodeHandler = async ({ inputs, config, log }) => {
   const mode = asStr(config.mode, "immediate");
   const at = asStr(config.at);
-  log(`Scheduler set mode=${mode} at=${at || "now"}`);
+  // Compute an absolute ISO timestamp the scheduler worker can act on.
+  // - mode=immediate → null (publish handler runs now)
+  // - mode=schedule  → parse `at`. Accepts an ISO string OR a relative offset
+  //   like "+30m" / "+2h" / "+1d" so workflow authors can express "publish
+  //   thirty minutes after generation finishes".
+  let publishAt: string | null = null;
+  if (mode === "schedule" && at) {
+    publishAt = resolveScheduleAt(at);
+  }
+  log(
+    `Scheduler set mode=${mode} at=${at || "now"}${publishAt ? ` → ${publishAt}` : ""}`,
+  );
   return inputs.map((inp) => {
     const out = cloneCtx(inp);
-    out.meta.schedule = { mode, at };
+    out.meta.schedule = { mode, at, publishAt };
     return out;
   });
 };
 
-const handlePublish: NodeHandler = async ({ inputs, log }) => {
-  log("Publish not yet implemented — registered as no-op stub");
-  return inputs.map(cloneCtx);
+function resolveScheduleAt(raw: string): string | null {
+  const trimmed = raw.trim();
+  // Relative offset: +30m, +2h, +1d, +45s
+  const m = trimmed.match(/^\+(\d+)([smhd])$/i);
+  if (m) {
+    const n = parseInt(m[1], 10);
+    const unit = m[2].toLowerCase();
+    const ms = n * (unit === "s" ? 1_000 : unit === "m" ? 60_000 : unit === "h" ? 3_600_000 : 86_400_000);
+    return new Date(Date.now() + ms).toISOString();
+  }
+  const d = new Date(trimmed);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toISOString();
+}
+
+const handlePublish: NodeHandler = async ({ inputs, config, log }) => {
+  // Real publish: dispatch each branch to the stubbed platform publisher
+  // and stash the result on the context so persistBatch can persist it
+  // into the item's metadata.publish.<platform>.
+  //
+  // We respect Scheduler intent: if upstream Scheduler set mode=schedule
+  // with a future publishAt, we DON'T publish now — we let the in-memory
+  // schedule worker pick it up when the time arrives. Immediate mode (or
+  // no scheduler upstream) publishes inline here.
+  const dryRun = asStr(config.dryRun) === "true";
+  const { getPublisher } = await import("@/lib/integrations/social");
+  const out: BranchContext[] = [];
+  for (const inp of inputs) {
+    const ctx = cloneCtx(inp);
+    const sched = (ctx.meta.schedule as { mode?: string; publishAt?: string | null } | undefined) ?? undefined;
+    const isFuture =
+      sched?.mode === "schedule" &&
+      sched.publishAt &&
+      new Date(sched.publishAt).getTime() > Date.now();
+    if (isFuture) {
+      log(`Publish deferred to ${sched.publishAt} (handled by schedule worker)`);
+      ctx.meta.publish = { deferred: true, publishAt: sched.publishAt };
+      out.push(ctx);
+      continue;
+    }
+    if (dryRun) {
+      log(`Publish dryRun=true on ${ctx.platform} — skipping API call`);
+      ctx.meta.publish = { dryRun: true };
+      out.push(ctx);
+      continue;
+    }
+    const publisher = getPublisher(ctx.platform ?? "instagram");
+    if (!publisher) {
+      log(`Publish: no publisher for platform=${ctx.platform}`);
+      out.push(ctx);
+      continue;
+    }
+    try {
+      const result = await publisher({
+        itemId: `${ctx.platform}-${ctx.language ?? "en"}-${ctx.templateId ?? "?"}`,
+        platform: (ctx.platform === "tiktok"
+          ? "instagram"
+          : (ctx.platform as "instagram" | "facebook" | "x" | "weibo" | "email")),
+        caption: ctx.copy?.caption,
+        hashtags: (ctx.copy?.hashtags ?? []).join(" "),
+        imageUrl: ctx.imagePath ?? null,
+        videoUrl: ctx.videoPath ?? null,
+      });
+      ctx.meta.publish = result;
+      log(`Publish ${ctx.platform} → ${result.postId}${result.stub ? " (stub)" : ""}`);
+    } catch (e) {
+      log(`Publish failed for ${ctx.platform}: ${(e as Error).message}`);
+    }
+    out.push(ctx);
+  }
+  return out;
 };
 
 const handleStorage: NodeHandler = async ({ inputs, config, batchId, log }) => {

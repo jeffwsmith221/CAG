@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    width: 1080px; height: 1080px; overflow: hidden;
+    font-family: 'Noto Sans SC', 'Noto Sans CJK SC', 'PingFang SC',
+      'Microsoft YaHei', 'Hiragino Sans GB', 'WenQuanYi Micro Hei',
+      'Inter', sans-serif;
+    background: #0A1B3D; color: #FFFFFF; position: relative;
+  }
+  .hero {
+    position: absolute; inset: 0;
+    background-image: url('{{HERO_IMAGE_URL}}');
+    background-size: cover; background-position: center;
+    filter: brightness(0.55);
+  }
+  .grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px);
+    background-size: 60px 60px;
+  }
+  .scrim {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(10,27,61,0.5) 0%, rgba(200,16,46,0.55) 70%, rgba(10,27,61,0.95) 100%);
+  }
+  .top-bar {
+    position: absolute; top: 40px; left: 40px; right: 40px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .logo { width: 80px; height: 80px; object-fit: contain; }
+  .stamp {
+    padding: 12px 22px; background: rgba(200,16,46,0.95);
+    font-size: 20px; font-weight: 800; letter-spacing: 0.06em;
+    border-radius: 8px;
+  }
+  .center {
+    position: absolute; top: 50%; left: 60px; right: 60px;
+    transform: translateY(-50%); text-align: center;
+  }
+  .badge-cn {
+    display: inline-block; padding: 10px 22px;
+    background: #FFFFFF; color: #C8102E;
+    font-size: 22px; font-weight: 900; letter-spacing: 0.16em;
+    border-radius: 999px; margin-bottom: 28px;
+  }
+  .headline-cn {
+    font-size: {{HEADLINE_SIZE}}px; font-weight: 900;
+    line-height: 1.15; letter-spacing: 0.04em; margin-bottom: 22px;
+    text-shadow: 0 8px 30px rgba(0,0,0,0.4);
+  }
+  .subheadline-cn {
+    font-size: 26px; line-height: 1.6;
+    color: rgba(255,255,255,0.85); max-width: 880px; margin: 0 auto;
+  }
+  .footer {
+    position: absolute; bottom: 36px; left: 60px; right: 60px;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 18px; font-weight: 700;
+  }
+  .weibo-handle { color: rgba(255,255,255,0.65); letter-spacing: 0.04em; }
+  .meta-cn { color: rgba(255,255,255,0.5); letter-spacing: 0.12em; }
+</style></head>
+<body>
+  <div class="hero"></div>
+  <div class="grid"></div>
+  <div class="scrim"></div>
+  <div class="top-bar">
+    <img class="logo" src="{{CLUB_LOGO_URL}}" alt="卡利亚里足球俱乐部">
+    {{#if STAMP_TEXT}}<div class="stamp">{{STAMP_TEXT}}</div>{{/if}}
+  </div>
+  <div class="center">
+    {{#if BADGE_TEXT}}<div class="badge-cn">{{BADGE_TEXT}}</div>{{/if}}
+    <div class="headline-cn">{{HEADLINE}}</div>
+    {{#if SUBHEADLINE}}<div class="subheadline-cn">{{SUBHEADLINE}}</div>{{/if}}
+  </div>
+  <div class="footer">
+    <div class="weibo-handle">{{WEIBO_HANDLE}}</div>
+    <div class="meta-cn">{{META_TEXT}}</div>
+  </div>
+</body></html>

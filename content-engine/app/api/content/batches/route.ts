@@ -1,12 +1,16 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
 import { ok, fail } from "@/lib/response";
+import { ensureBootstrapped } from "@/lib/bootstrap";
 import type { Prisma } from "@prisma/client";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
+  // Belt-and-braces: every admin landing on the content list also wakes
+  // the scheduler worker if it hasn't started yet.
+  void ensureBootstrapped();
   try {
     const { searchParams } = new URL(req.url);
     const platform = searchParams.get("platform") || "";

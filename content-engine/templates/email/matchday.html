@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="{{LANGUAGE}}">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    width: 600px; margin: 0 auto;
+    font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+    background: #F5F5F7; color: #0A1B3D;
+  }
+  .wrap { width: 600px; background: #FFFFFF; }
+  .header {
+    background: linear-gradient(135deg, #0A1B3D 0%, #C8102E 100%);
+    padding: 24px 28px; color: #FFFFFF;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  .logo { width: 44px; height: 44px; object-fit: contain; }
+  .brand { font-size: 16px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; }
+  .pill {
+    padding: 6px 14px; background: rgba(255,255,255,0.18);
+    border-radius: 999px; font-size: 11px; font-weight: 800;
+    letter-spacing: 0.16em; text-transform: uppercase;
+  }
+  .hero {
+    width: 600px; height: 260px; position: relative;
+    background-image: url('{{HERO_IMAGE_URL}}');
+    background-size: cover; background-position: center;
+  }
+  .hero-scrim {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(10,27,61,0.2) 0%, rgba(10,27,61,0.85) 100%);
+    display: flex; align-items: flex-end; padding: 24px 28px;
+  }
+  .hero-title {
+    color: #FFFFFF; font-size: {{HEADLINE_SIZE}}px; font-weight: 900;
+    letter-spacing: -0.02em; line-height: 1.1;
+  }
+  .matchup-row {
+    padding: 28px 28px;
+    display: flex; align-items: center; justify-content: center; gap: 24px;
+    background: linear-gradient(180deg, #FAFBFD 0%, #FFFFFF 100%);
+    border-bottom: 1px solid #E4E6EE;
+  }
+  .team { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 160px; text-align: center; }
+  .crest { width: 84px; height: 84px; object-fit: contain; }
+  .team-name { font-size: 13px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: #0A1B3D; }
+  .vs {
+    font-size: 42px; font-weight: 900; font-style: italic;
+    color: #C8102E; letter-spacing: -0.04em;
+  }
+  .info-row {
+    padding: 18px 28px;
+    display: flex; gap: 18px; justify-content: center;
+    border-bottom: 1px solid #E4E6EE;
+  }
+  .info { text-align: center; }
+  .info-value { font-size: 18px; font-weight: 800; color: #0A1B3D; }
+  .info-label {
+    font-size: 10px; text-transform: uppercase; letter-spacing: 0.14em;
+    color: #6B7080; font-weight: 700; margin-top: 4px;
+  }
+  .lede {
+    padding: 24px 28px 8px;
+    font-size: 15px; line-height: 1.55; color: #1F2440;
+  }
+  .lineup {
+    padding: 4px 28px 20px;
+    font-size: 13px; line-height: 1.6; color: #404660;
+  }
+  .lineup-title {
+    font-size: 11px; font-weight: 800; letter-spacing: 0.2em;
+    text-transform: uppercase; color: #1BA3B8; margin-bottom: 6px;
+  }
+  .cta-row { text-align: center; padding: 16px 28px 28px; }
+  .cta {
+    display: inline-block; background: #C8102E; color: #FFFFFF;
+    padding: 14px 28px; font-size: 13px; font-weight: 800;
+    letter-spacing: 0.14em; text-transform: uppercase;
+    border-radius: 8px; text-decoration: none;
+  }
+  .footer {
+    background: #0A1B3D; color: rgba(255,255,255,0.7);
+    padding: 22px 28px; font-size: 11px; line-height: 1.6;
+    text-align: center; letter-spacing: 0.06em;
+  }
+  .footer .strong { color: #FFFFFF; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; }
+</style></head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div class="header-left">
+        <img class="logo" src="{{CLUB_LOGO_URL}}" alt="Cagliari Calcio">
+        <div class="brand">Cagliari Calcio</div>
+      </div>
+      <div class="pill">{{PILL_TEXT}}</div>
+    </div>
+    <div class="hero">
+      <div class="hero-scrim"><div class="hero-title">{{HEADLINE}}</div></div>
+    </div>
+    <div class="matchup-row">
+      <div class="team">
+        <img class="crest" src="{{HOME_CREST_URL}}" alt="{{HOME_TEAM}}">
+        <div class="team-name">{{HOME_TEAM}}</div>
+      </div>
+      <div class="vs">VS</div>
+      <div class="team">
+        <img class="crest" src="{{AWAY_CREST_URL}}" alt="{{AWAY_TEAM}}">
+        <div class="team-name">{{AWAY_TEAM}}</div>
+      </div>
+    </div>
+    <div class="info-row">
+      <div class="info">
+        <div class="info-value">{{MATCH_DATE}}</div>
+        <div class="info-label">{{DATE_LABEL}}</div>
+      </div>
+      <div class="info">
+        <div class="info-value">{{MATCH_TIME}}</div>
+        <div class="info-label">{{TIME_LABEL}}</div>
+      </div>
+      <div class="info">
+        <div class="info-value">{{VENUE}}</div>
+        <div class="info-label">{{VENUE_LABEL}}</div>
+      </div>
+    </div>
+    <div class="lede">{{LEDE}}</div>
+    {{#if LINEUP}}
+    <div class="lineup">
+      <div class="lineup-title">{{LINEUP_LABEL}}</div>
+      <div>{{LINEUP}}</div>
+    </div>
+    {{/if}}
+    <div class="cta-row"><span class="cta">{{CTA_TEXT}}</span></div>
+    <div class="footer">
+      <div class="strong">Forza Cagliari</div>
+      <div>{{FOOTER_TEXT}}</div>
+    </div>
+  </div>
+</body></html>

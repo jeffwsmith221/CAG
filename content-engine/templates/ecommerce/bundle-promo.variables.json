@@ -1,0 +1,20 @@
+{
+  "template": "bundle-promo",
+  "platform": "instagram-square",
+  "category": "ecommerce",
+  "dimensions": { "width": 1080, "height": 1080 },
+  "variables": [
+    { "key": "HEADLINE", "type": "string", "required": true, "maxLength": 80 },
+    { "key": "HEADLINE_SIZE", "type": "number", "auto": true },
+    { "key": "HEADLINE_SUBTITLE", "type": "string", "required": false },
+    { "key": "LABEL_TEXT", "type": "string", "required": true, "examples": ["MATCHDAY BUNDLE", "PACCHETTO"] },
+    { "key": "SAVINGS_LABEL", "type": "string", "required": true, "examples": ["YOU SAVE", "RISPARMI"] },
+    { "key": "SAVINGS_VALUE", "type": "string", "required": true, "examples": ["€40"] },
+    { "key": "BUNDLE_PRICE", "type": "string", "required": true },
+    { "key": "BUNDLE_PRICE_LABEL", "type": "string", "required": true, "default": "BUNDLE PRICE" },
+    { "key": "ITEMS", "type": "array", "maxItems": 4, "itemSchema": { "image": "url", "name": "string", "price": "string" } },
+    { "key": "CTA_TEXT", "type": "string", "required": true, "examples": ["SHOP BUNDLE"] },
+    { "key": "CLUB_LOGO_URL", "type": "url", "default": "/assets/CAG-01.png" },
+    { "key": "LANGUAGE", "type": "enum", "values": ["en", "it"], "required": true }
+  ]
+}

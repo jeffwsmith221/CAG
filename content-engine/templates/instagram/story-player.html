@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="{{LANGUAGE}}">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    width: 1080px; height: 1920px; overflow: hidden;
+    font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+    background: #0A1B3D; color: #FFFFFF; position: relative;
+  }
+  .portrait {
+    position: absolute; inset: 0;
+    background-image: url('{{HERO_IMAGE_URL}}');
+    background-size: cover; background-position: center 18%;
+  }
+  .overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg,
+      rgba(10,27,61,0.35) 0%,
+      rgba(0,0,0,0) 30%,
+      rgba(10,27,61,0.65) 70%,
+      rgba(200,16,46,0.95) 100%);
+  }
+  .top-bar {
+    position: absolute; top: 64px; left: 64px; right: 64px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .logo { width: 96px; height: 96px; object-fit: contain; }
+  .position {
+    padding: 14px 28px; border: 2px solid rgba(255,255,255,0.6);
+    border-radius: 999px; font-size: 22px; font-weight: 800;
+    letter-spacing: 0.22em; text-transform: uppercase;
+  }
+  .player-number {
+    position: absolute; top: 260px; right: 56px;
+    font-size: 520px; font-weight: 900; line-height: 0.85;
+    color: rgba(255,255,255,0.12); font-style: italic;
+    letter-spacing: -0.05em;
+  }
+  .content {
+    position: absolute; left: 64px; right: 64px; bottom: 200px;
+  }
+  .label {
+    font-size: 22px; font-weight: 800; letter-spacing: 0.3em;
+    text-transform: uppercase; color: #1BA3B8; margin-bottom: 18px;
+  }
+  .name {
+    font-size: 132px; font-weight: 900; letter-spacing: -0.03em;
+    line-height: 0.95; margin-bottom: 16px;
+    text-shadow: 0 12px 36px rgba(0,0,0,0.5);
+  }
+  .headline {
+    font-size: {{HEADLINE_SIZE}}px; font-weight: 800; line-height: 1.05;
+    margin-bottom: 28px; max-width: 920px;
+  }
+  .stat-row {
+    display: flex; gap: 28px;
+    border-top: 1px solid rgba(255,255,255,0.3);
+    padding-top: 22px;
+  }
+  .stat { display: flex; flex-direction: column; gap: 6px; }
+  .stat-value { font-size: 56px; font-weight: 900; color: #FFFFFF; line-height: 1; }
+  .stat-label {
+    font-size: 16px; text-transform: uppercase;
+    letter-spacing: 0.18em; color: rgba(255,255,255,0.7);
+  }
+  .footer {
+    position: absolute; bottom: 80px; left: 64px; right: 64px;
+    text-align: center; font-size: 22px; font-weight: 700;
+    letter-spacing: 0.2em; color: rgba(255,255,255,0.7);
+    text-transform: uppercase;
+  }
+</style></head>
+<body>
+  <div class="portrait"></div>
+  <div class="overlay"></div>
+  <div class="top-bar">
+    <img class="logo" src="{{CLUB_LOGO_URL}}" alt="Cagliari Calcio">
+    {{#if POSITION_TEXT}}<div class="position">{{POSITION_TEXT}}</div>{{/if}}
+  </div>
+  {{#if PLAYER_NUMBER}}<div class="player-number">{{PLAYER_NUMBER}}</div>{{/if}}
+  <div class="content">
+    <div class="label">{{LABEL_TEXT}}</div>
+    <div class="name">{{PLAYER_NAME}}</div>
+    {{#if HEADLINE}}<div class="headline">{{HEADLINE}}</div>{{/if}}
+    {{#if SHOW_STATS}}
+    <div class="stat-row">
+      {{#each STATS}}
+      <div class="stat">
+        <div class="stat-value">{{this.value}}</div>
+        <div class="stat-label">{{this.label}}</div>
+      </div>
+      {{/each}}
+    </div>
+    {{/if}}
+  </div>
+  <div class="footer">cagliaricalcio.com</div>
+</body></html>

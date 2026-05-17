@@ -21,6 +21,8 @@ interface PatchBody {
   status?: string;
   variables?: Record<string, unknown>;
   rerender?: boolean;
+  /** ISO datetime to schedule this item for. Pass `null` to unschedule. */
+  scheduledFor?: string | null;
 }
 
 export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
@@ -54,6 +56,15 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
       return fail("invalid_status", `status must be one of ${[...VALID_STATUSES].join(", ")}`, 400);
     }
     data.status = body.status;
+  }
+  if (body.scheduledFor === null) {
+    data.scheduledFor = null;
+  } else if (typeof body.scheduledFor === "string") {
+    const d = new Date(body.scheduledFor);
+    if (Number.isNaN(d.getTime())) {
+      return fail("invalid_scheduled_for", "scheduledFor must be a valid ISO datetime or null", 400);
+    }
+    data.scheduledFor = d;
   }
 
   // Re-render flow: if caller passes variables (or rerender=true and item has

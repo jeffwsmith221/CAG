@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    width: 1080px; height: 1080px; overflow: hidden;
+    font-family: 'Noto Sans SC', 'Noto Sans CJK SC', 'PingFang SC',
+      'Microsoft YaHei', 'Hiragino Sans GB', 'WenQuanYi Micro Hei',
+      'Inter', sans-serif;
+    background: #0A1B3D; color: #FFFFFF; position: relative;
+  }
+  .hero {
+    position: absolute; inset: 0;
+    background-image: url('{{HERO_IMAGE_URL}}');
+    background-size: cover; background-position: center top;
+  }
+  .overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg,
+      rgba(10,27,61,0.4) 0%,
+      rgba(10,27,61,0.2) 30%,
+      rgba(200,16,46,0.55) 80%,
+      rgba(0,0,0,0.95) 100%);
+  }
+  .logo { position: absolute; top: 32px; left: 32px; width: 72px; height: 72px; object-fit: contain; }
+  .stamp {
+    position: absolute; top: 48px; right: 40px;
+    padding: 14px 24px; background: #C8102E;
+    font-size: 22px; font-weight: 800; letter-spacing: 0.08em;
+    border-radius: 8px;
+  }
+  .vertical-label {
+    position: absolute; top: 240px; right: 56px;
+    writing-mode: vertical-rl; text-orientation: mixed;
+    font-size: 18px; font-weight: 700; letter-spacing: 0.4em;
+    color: #1BA3B8;
+  }
+  .content { position: absolute; bottom: 70px; left: 60px; right: 200px; }
+  .label {
+    font-size: 18px; font-weight: 800; letter-spacing: 0.3em;
+    color: #1BA3B8; margin-bottom: 14px;
+  }
+  .headline {
+    font-size: {{HEADLINE_SIZE}}px; font-weight: 900; line-height: 1.15;
+    margin-bottom: 16px; letter-spacing: 0.02em;
+  }
+  .subheadline {
+    font-size: 24px; color: rgba(255,255,255,0.85);
+    line-height: 1.6; max-width: 760px;
+  }
+  .watermark {
+    position: absolute; bottom: 36px; right: 40px;
+    font-size: 14px; color: rgba(255,255,255,0.5);
+    font-weight: 700; letter-spacing: 0.16em;
+  }
+</style></head>
+<body>
+  <div class="hero"></div>
+  <div class="overlay"></div>
+  <img class="logo" src="{{CLUB_LOGO_URL}}" alt="卡利亚里足球俱乐部">
+  {{#if STAMP_TEXT}}<div class="stamp">{{STAMP_TEXT}}</div>{{/if}}
+  {{#if VERTICAL_LABEL}}<div class="vertical-label">{{VERTICAL_LABEL}}</div>{{/if}}
+  <div class="content">
+    <div class="label">{{LABEL_TEXT}}</div>
+    <div class="headline">{{HEADLINE}}</div>
+    {{#if SUBHEADLINE}}<div class="subheadline">{{SUBHEADLINE}}</div>{{/if}}
+  </div>
+  <div class="watermark">CAGLIARICALCIO · 卡利亚里</div>
+</body></html>

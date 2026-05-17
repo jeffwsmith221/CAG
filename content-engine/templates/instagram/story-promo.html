@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="{{LANGUAGE}}">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    width: 1080px; height: 1920px; overflow: hidden;
+    font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+    background: #F4F4F7; color: #0A1B3D; position: relative;
+  }
+  .product {
+    position: absolute; inset: 0;
+    background-image: url('{{HERO_IMAGE_URL}}');
+    background-size: cover; background-position: center;
+  }
+  .stripe {
+    position: absolute; top: 0; left: 0; right: 0; height: 480px;
+    background: linear-gradient(180deg, rgba(10,27,61,0.92) 0%, rgba(10,27,61,0) 100%);
+  }
+  .scrim-bottom {
+    position: absolute; bottom: 0; left: 0; right: 0; height: 920px;
+    background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(10,27,61,0.98) 75%);
+  }
+  .logo { position: absolute; top: 56px; left: 56px; width: 96px; height: 96px; object-fit: contain; }
+  .badge {
+    position: absolute; top: 70px; right: 56px;
+    background: #C8102E; color: #FFFFFF; padding: 18px 30px;
+    font-size: 22px; font-weight: 900; letter-spacing: 0.18em;
+    text-transform: uppercase; border-radius: 999px;
+    box-shadow: 0 12px 32px rgba(200,16,46,0.5);
+  }
+  .top-label {
+    position: absolute; top: 200px; left: 56px;
+    font-size: 22px; font-weight: 800; letter-spacing: 0.28em;
+    text-transform: uppercase; color: #FFFFFF;
+  }
+  .content {
+    position: absolute; left: 56px; right: 56px; bottom: 220px;
+    color: #FFFFFF;
+  }
+  .label {
+    font-size: 22px; font-weight: 800; letter-spacing: 0.28em;
+    text-transform: uppercase; color: #1BA3B8; margin-bottom: 20px;
+  }
+  .headline {
+    font-size: {{HEADLINE_SIZE}}px; font-weight: 900; line-height: 1.02;
+    letter-spacing: -0.03em; margin-bottom: 32px;
+    text-shadow: 0 12px 30px rgba(0,0,0,0.4);
+  }
+  .price-row { display: flex; align-items: baseline; gap: 18px; margin-bottom: 40px; }
+  .price { font-size: 88px; font-weight: 900; color: #FFFFFF; letter-spacing: -0.02em; }
+  .price-old {
+    font-size: 32px; color: rgba(255,255,255,0.55);
+    text-decoration: line-through; font-weight: 600;
+  }
+  .cta {
+    display: inline-block; background: #FFFFFF; color: #0A1B3D;
+    padding: 28px 56px; font-size: 26px; font-weight: 900;
+    letter-spacing: 0.16em; text-transform: uppercase; border-radius: 14px;
+  }
+  .footer {
+    position: absolute; bottom: 90px; left: 56px; right: 56px;
+    text-align: center; font-size: 22px; font-weight: 700;
+    letter-spacing: 0.2em; color: rgba(255,255,255,0.55);
+    text-transform: uppercase;
+  }
+</style></head>
+<body>
+  <div class="product"></div>
+  <div class="stripe"></div>
+  <div class="scrim-bottom"></div>
+  <img class="logo" src="{{CLUB_LOGO_URL}}" alt="Cagliari Calcio">
+  {{#if BADGE_TEXT}}<div class="badge">{{BADGE_TEXT}}</div>{{/if}}
+  {{#if TOP_LABEL}}<div class="top-label">{{TOP_LABEL}}</div>{{/if}}
+  <div class="content">
+    <div class="label">{{LABEL_TEXT}}</div>
+    <div class="headline">{{HEADLINE}}</div>
+    <div class="price-row">
+      {{#if PRICE}}<div class="price">{{PRICE}}</div>{{/if}}
+      {{#if PRICE_OLD}}<div class="price-old">{{PRICE_OLD}}</div>{{/if}}
+    </div>
+    <div class="cta">{{CTA_TEXT}}</div>
+  </div>
+  <div class="footer">shop.cagliaricalcio.com</div>
+</body></html>

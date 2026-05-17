@@ -1,20 +1,22 @@
 /**
- * Next.js instrumentation hook — runs once per server process at startup.
- * We use it to bootstrap the cron scheduler that registers active workflows
- * with a `schedule` value. Only runs on the Node.js runtime; edge / browser
- * runtimes skip this entirely.
+ * Instrumentation hook is intentionally a no-op.
+ *
+ * Next.js 14 compiles `instrumentation.ts` for both the Node.js AND edge
+ * runtimes, and webpack statically walks `await import(...)` calls when
+ * building the edge bundle. Any chain through `bootstrap → cron →
+ * handlers → puppeteer/handlebars/integrations` therefore explodes with
+ * "Module not found: 'fs'/'path'/'crypto'" in the edge build, even when
+ * the runtime branch is guarded with `process.env.NEXT_RUNTIME`.
+ *
+ * Bootstrap lives in `lib/bootstrap.ts` and is invoked from server-only
+ * Node-runtime entry points that the admin/API surface always traverses:
+ *   - `app/admin/layout.tsx` (every admin page render)
+ *   - `app/api/health/route.ts` (probes + warm-up)
+ *   - `app/api/content/batches/route.ts` (admin content list)
+ *   - `app/api/content/schedule/route.ts` (admin calendar)
+ * Each call is a no-op after the first because `ensureBootstrapped` is a
+ * singleton promise.
  */
 export async function register(): Promise<void> {
-  if (process.env.NEXT_RUNTIME !== "nodejs") return;
-  // Skip during `next build` so build-time prerender doesn't spin up cron.
-  if (process.env.NEXT_PHASE === "phase-production-build") return;
-  if (process.env.DISABLE_CRON === "1") return;
-
-  try {
-    const { bootstrapCron } = await import("@/lib/cron");
-    await bootstrapCron();
-  } catch (e) {
-    // eslint-disable-next-line no-console
-    console.error("[instrumentation] cron bootstrap failed:", (e as Error).message);
-  }
+  // intentionally empty — see comment above
 }
