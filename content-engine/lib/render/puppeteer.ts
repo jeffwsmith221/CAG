@@ -131,7 +131,23 @@ export interface RenderTemplateResult {
   batchId: string;
 }
 
-const DEFAULT_ROOT = path.resolve(__dirname, "..", "..");
+function resolveDefaultRoot(): string {
+  // Under Next.js webpack, __dirname is rewritten to .next/... so we prefer
+  // process.cwd() when it points at the content-engine project (i.e. contains
+  // a templates/ directory). Fall back to __dirname-relative for plain Node.
+  const cwd = process.cwd();
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const fsSync = require("fs") as typeof import("fs");
+    if (fsSync.existsSync(path.join(cwd, "templates")) && fsSync.existsSync(path.join(cwd, "public"))) {
+      return cwd;
+    }
+  } catch {
+    // ignore
+  }
+  return path.resolve(__dirname, "..", "..");
+}
+const DEFAULT_ROOT = resolveDefaultRoot();
 
 /**
  * Compute the headline size for a template given its text content using the
