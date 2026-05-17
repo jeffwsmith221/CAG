@@ -458,6 +458,11 @@ async function renderEdit(main, key, id) {
   );
   main.appendChild(actions);
 
+  // ── Stats / external-sync panel (player entities only, edit mode) ──
+  if (!isNew && key === 'dashboard_entities' && record && record.type === 'player') {
+    main.appendChild(renderStatsPanel(id, record));
+  }
+
   async function save() {
     const body = { _note: noteIn.value || undefined };
     for (const [name, { input, col }] of Object.entries(inputs)) {
@@ -479,6 +484,96 @@ async function renderEdit(main, key, id) {
       toast(e.message + det, true);
     }
   }
+}
+
+// ── Player external-sync stats panel ──
+function renderStatsPanel(entityId, record) {
+  const wrap = el('div', { class: 'form-grid', style: 'margin-top:18px; grid-template-columns:1fr;' });
+  wrap.appendChild(el('div', { style: 'display:flex; gap:8px; align-items:center; flex-wrap:wrap;' },
+    el('div', { style: 'font-size:13px; font-weight:700;' }, '⚽ Player stats & external sync'),
+    el('div', { class: 'right', style: 'margin-left:auto; display:flex; gap:6px;' },
+      el('button', { class: 'btn small', onClick: () => syncEntity(entityId, 'stats') }, 'Sync stats'),
+      el('button', { class: 'btn small', onClick: () => syncEntity(entityId, 'social') }, 'Sync social'),
+      el('button', { class: 'btn small primary', onClick: () => syncEntity(entityId, 'both') }, 'Sync both'),
+    )
+  ));
+  const body = el('div', { id: 'stats-panel-body' }, el('div', { class: 'page-sub' }, 'Loading…'));
+  wrap.appendChild(body);
+  refreshStatsPanel(entityId, body);
+  return wrap;
+}
+
+async function refreshStatsPanel(entityId, body) {
+  try {
+    const r = await api('/sync/player/' + encodeURIComponent(entityId) + '/state');
+    body.innerHTML = '';
+    if (!r.refs.length && !r.stats.length && !r.social.length) {
+      body.appendChild(el('div', { class: 'empty', style: 'padding:16px;' }, 'No mappings or snapshots yet — use a Sync button above.'));
+      return;
+    }
+    if (r.refs.length) {
+      body.appendChild(el('div', { style: 'font-size:11px; color:var(--t3); margin:8px 0 4px; text-transform:uppercase; letter-spacing:.08em;' }, 'External mappings'));
+      const t = el('table', { class: 'data-table' },
+        el('thead', {}, el('tr', {}, el('th',{},'Provider'), el('th',{},'External ID'), el('th',{},'Verified'), el('th',{},'Last synced'), el('th',{},'Last error'))),
+        el('tbody', {}, ...r.refs.map(x => el('tr', {},
+          el('td', {}, x.provider),
+          el('td', {}, x.external_url ? el('a', { href: x.external_url, target: '_blank' }, x.external_id) : x.external_id),
+          el('td', {}, x.verified ? el('span', { class: 'pill pill-ok' }, 'verified') : el('span', { class: 'pill pill-warn' }, 'unverified')),
+          el('td', {}, x.last_synced_at || '—'),
+          el('td', { style: 'max-width:240px; font-size:11px; color:var(--rl);' }, x.last_error || ''),
+        )))
+      );
+      body.appendChild(el('div', { class: 'table-wrap' }, t));
+    }
+    if (r.stats.length) {
+      body.appendChild(el('div', { style: 'font-size:11px; color:var(--t3); margin:12px 0 4px; text-transform:uppercase; letter-spacing:.08em;' }, 'Recent on-pitch snapshots'));
+      const t = el('table', { class: 'data-table' },
+        el('thead', {}, el('tr', {}, el('th',{},'Captured'), el('th',{},'Season'), el('th',{},'Apps'), el('th',{},'Goals'), el('th',{},'Assists'), el('th',{},'Y/R'), el('th',{},'Rating'), el('th',{},'Market €'))),
+        el('tbody', {}, ...r.stats.map(x => el('tr', {},
+          el('td', {}, new Date(x.captured_at).toLocaleString()),
+          el('td', {}, x.season || '—'),
+          el('td', {}, x.appearances ?? '—'),
+          el('td', {}, x.goals ?? '—'),
+          el('td', {}, x.assists ?? '—'),
+          el('td', {}, `${x.yellow_cards ?? 0}/${x.red_cards ?? 0}`),
+          el('td', {}, x.rating ?? '—'),
+          el('td', {}, x.market_value_eur ? '€' + Number(x.market_value_eur).toLocaleString() : '—'),
+        )))
+      );
+      body.appendChild(el('div', { class: 'table-wrap' }, t));
+    }
+    if (r.social.length) {
+      body.appendChild(el('div', { style: 'font-size:11px; color:var(--t3); margin:12px 0 4px; text-transform:uppercase; letter-spacing:.08em;' }, 'Recent social snapshots'));
+      const t = el('table', { class: 'data-table' },
+        el('thead', {}, el('tr', {}, el('th',{},'Captured'), el('th',{},'Platform'), el('th',{},'Handle'), el('th',{},'Followers'), el('th',{},'Eng %'), el('th',{},'30d Δ'))),
+        el('tbody', {}, ...r.social.map(x => el('tr', {},
+          el('td', {}, new Date(x.captured_at).toLocaleString()),
+          el('td', {}, x.platform),
+          el('td', {}, x.handle || '—'),
+          el('td', {}, x.followers != null ? Number(x.followers).toLocaleString() : '—'),
+          el('td', {}, x.engagement_rate != null ? x.engagement_rate : '—'),
+          el('td', {}, x.delta_30d != null ? x.delta_30d : '—'),
+        )))
+      );
+      body.appendChild(el('div', { class: 'table-wrap' }, t));
+    }
+  } catch (e) {
+    body.innerHTML = '';
+    body.appendChild(el('div', { class: 'empty' }, 'Error: ' + e.message));
+  }
+}
+
+async function syncEntity(id, kind) {
+  const body = document.getElementById('stats-panel-body');
+  if (body) { body.innerHTML = ''; body.appendChild(el('div', { class: 'page-sub' }, 'Syncing…')); }
+  try {
+    const r = await api('/sync/player/' + encodeURIComponent(id), { method: 'POST', body: { kind } });
+    const parts = [];
+    if (r.runs.stats)  parts.push(`stats:${r.runs.stats.status}`);
+    if (r.runs.social) parts.push(`social:${r.runs.social.status}`);
+    toast('Sync — ' + parts.join(' · '));
+    if (body) refreshStatsPanel(id, body);
+  } catch (e) { toast(e.message, true); if (body) refreshStatsPanel(id, body); }
 }
 
 async function showAuditFor(key, id) {
@@ -710,6 +805,22 @@ async function renderWorkflows(main) {
   sub.appendChild(el('span', {}, `lifetime cost $${(s.total_cost_usd||0).toFixed(4)} · `));
   sub.appendChild(el('span', { class: 'pill ' + (s.ai_configured ? 'pill-ok' : 'pill-warn') },
     s.ai_configured ? 'AI configured' : 'AI key missing (OPENAI_API_KEY)'));
+
+  // External provider quota strip.
+  if (Array.isArray(data.providers) && data.providers.length) {
+    const strip = el('div', { class: 'form-grid', style: 'grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); margin:12px 0 6px;' });
+    for (const p of data.providers) {
+      strip.appendChild(el('div', {},
+        el('div', { style: 'font-size:9px; color:var(--t3); letter-spacing:.1em; text-transform:uppercase; margin-bottom:2px;' }, p.provider),
+        el('div', { style: 'font-size:13px; font-weight:600; display:flex; gap:6px; align-items:center;' },
+          el('span', { class: 'pill ' + (p.configured ? 'pill-ok' : 'pill-warn') }, p.configured ? 'configured' : 'no key'),
+          el('span', {}, `${p.used} / ${p.cap} today`),
+        ),
+        p.last_error ? el('div', { style: 'font-size:10px; color:var(--rl); margin-top:2px;' }, 'last: ' + p.last_error.slice(0, 80)) : null,
+      ));
+    }
+    main.appendChild(strip);
+  }
 
   const table = el('table', { class: 'data-table' },
     el('thead', {}, el('tr', {},

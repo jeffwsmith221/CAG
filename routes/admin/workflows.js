@@ -26,7 +26,25 @@ router.get('/status', (req, res) => {
     unread_notifs:    db.prepare(`SELECT COUNT(*) n FROM agent_notifications WHERE read_at IS NULL`).get().n,
     total_cost_usd:   db.prepare(`SELECT COALESCE(SUM(total_cost_usd),0) n FROM agent_jobs`).get().n,
   };
-  res.json({ summary, jobs, wf_automation: wfMap });
+  // External provider quota + last-error visibility (Task #10).
+  const providers = [];
+  try {
+    const fd = require('../../lib/providers/football-data');
+    const sa = require('../../lib/providers/social-aggregator');
+    for (const p of [fd, sa]) {
+      const q = p.getQuota();
+      const last = db.prepare(`SELECT created_at, ok, status, error FROM provider_call_log
+                               WHERE provider=? ORDER BY id DESC LIMIT 1`).get(q.provider);
+      providers.push({
+        provider: q.provider, configured: p.isConfigured(),
+        day: q.day, used: q.used, cap: q.cap, remaining: q.remaining,
+        last_call_at: last ? last.created_at : null,
+        last_call_ok: last ? !!last.ok : null,
+        last_error:   last && !last.ok ? last.error : null,
+      });
+    }
+  } catch (e) { /* providers optional */ }
+  res.json({ summary, jobs, wf_automation: wfMap, providers });
 });
 
 router.get('/jobs/:key', (req, res) => {
@@ -245,6 +263,46 @@ router.post('/agents/:key/eval/run', async (req, res) => {
   }
   logAudit({ user: req.user, action: 'eval_run', resource_type: 'agent', resource_id: key, after: { runs: cases.length, passed }, ip: req.ip });
   res.json({ runs: cases.length, passed, pass_rate: cases.length ? passed / cases.length : 0, results: out });
+});
+
+// ── Read current state for the per-entity Stats panel (Task #10).
+router.get('/sync/player/:id/state', (req, res) => {
+  const id = req.params.id;
+  const ent = db.prepare('SELECT id, type FROM dashboard_entities WHERE id=?').get(id);
+  if (!ent) return res.status(404).json({ error: 'unknown_entity' });
+  if (ent.type !== 'player') return res.status(400).json({ error: 'not_player' });
+  const refs = db.prepare(`SELECT * FROM entity_external_refs WHERE entity_id=? AND COALESCE(archived,0)=0 ORDER BY provider`).all(id);
+  const stats = db.prepare(`SELECT * FROM player_stats_snapshots WHERE entity_id=? ORDER BY captured_at DESC LIMIT 10`).all(id);
+  const social = db.prepare(`SELECT * FROM player_social_snapshots WHERE entity_id=? ORDER BY captured_at DESC LIMIT 20`).all(id);
+  res.json({ refs, stats, social });
+});
+
+// ── Per-entity sync trigger (Task #10).
+//   POST /api/admin/sync/player/:id { kind?: 'stats'|'social'|'both' }
+router.post('/sync/player/:id', async (req, res) => {
+  const id = req.params.id;
+  const row = db.prepare('SELECT id, type FROM dashboard_entities WHERE id=?').get(id);
+  if (!row) return res.status(404).json({ error: 'unknown_entity' });
+  if (row.type !== 'player') return res.status(400).json({ error: 'not_player' });
+  const kind = (req.body && req.body.kind) || 'both';
+  const out = {};
+  try {
+    if (kind === 'stats' || kind === 'both') {
+      out.stats = await engine.executeJob('player_stats_sync', {
+        trigger: 'manual', triggeredBy: req.user.email, input: { entity_ids: [id] },
+      });
+    }
+    if (kind === 'social' || kind === 'both') {
+      out.social = await engine.executeJob('player_social_sync', {
+        trigger: 'manual', triggeredBy: req.user.email, input: { entity_ids: [id] },
+      });
+    }
+    logAudit({ user: req.user, action: 'agent_run', resource_type: 'dashboard_entities',
+               resource_id: id, after: { kind, stats_run: out.stats?.id, social_run: out.social?.id }, ip: req.ip });
+    res.json({ ok: true, runs: out });
+  } catch (e) {
+    res.status(500).json({ error: 'sync_failed', message: e.message });
+  }
 });
 
 // ── Performance ingest webhook (CSV-as-JSON / external poster) ──

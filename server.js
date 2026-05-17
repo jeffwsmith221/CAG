@@ -14,6 +14,7 @@ const path       = require('path');
 const db = require('./db/database');
 require('./db/admin-schema')(db);
 require('./db/agents-schema')(db);
+require('./db/sync-schema')(db);
 
 // ── Workflow engine: register agents, sync WF mapping, start scheduler.
 const agents = require('./lib/agents');
