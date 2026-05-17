@@ -77,11 +77,22 @@ module.exports = function applySyncSchema(db) {
       ok           INTEGER NOT NULL DEFAULT 0,
       ms           INTEGER,
       error        TEXT,
+      cost_eur     REAL NOT NULL DEFAULT 0,
       day_bucket   TEXT NOT NULL,
+      month_bucket TEXT NOT NULL DEFAULT '',
       created_at   TEXT DEFAULT CURRENT_TIMESTAMP
     );
-    CREATE INDEX IF NOT EXISTS idx_provider_calls_day ON provider_call_log(provider, day_bucket);
+    CREATE INDEX IF NOT EXISTS idx_provider_calls_day  ON provider_call_log(provider, day_bucket);
   `);
+  // Add new columns to legacy provider_call_log tables (idempotent) — must
+  // run BEFORE the month_bucket index, since older dev DBs may have shipped
+  // the table without those columns.
+  try {
+    const cols = db.prepare('PRAGMA table_info(provider_call_log)').all().map(c => c.name);
+    if (!cols.includes('cost_eur'))     db.exec('ALTER TABLE provider_call_log ADD COLUMN cost_eur REAL NOT NULL DEFAULT 0');
+    if (!cols.includes('month_bucket')) db.exec("ALTER TABLE provider_call_log ADD COLUMN month_bucket TEXT NOT NULL DEFAULT ''");
+  } catch {}
+  db.exec(`CREATE INDEX IF NOT EXISTS idx_provider_calls_mo ON provider_call_log(provider, month_bucket);`);
 
   // Latest-per-(entity,provider) view used by the AI agents and dashboard.
   db.exec(`

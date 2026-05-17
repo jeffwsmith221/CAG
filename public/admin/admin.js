@@ -663,7 +663,8 @@ async function refreshStatsPanel(entityId, body) {
 // Provider search/confirm dialog for the manual mapping widget.
 function openMappingDialog(entityId, record) {
   const provSel = el('select', {},
-    el('option', { value: 'football_data' }, 'football_data')
+    el('option', { value: 'api_football' }, 'api_football (preferred)'),
+    el('option', { value: 'football_data' }, 'football_data'),
   );
   const qIn = el('input', { type: 'search', placeholder: 'Search by name…', value: (record && record.name) || '' });
   const verifyChk = el('input', { type: 'checkbox' }); verifyChk.checked = true;
@@ -691,9 +692,12 @@ function openMappingDialog(entityId, record) {
   }
   async function apply(provider, external_id, name) {
     try {
+      const url = provider === 'api_football'
+        ? 'https://www.api-football.com/players/' + external_id
+        : 'https://www.football-data.org/v4/persons/' + external_id;
       await api('/sync/player/' + encodeURIComponent(entityId) + '/map', {
         method: 'POST',
-        body: { provider, external_id, external_url: 'https://www.football-data.org/v4/persons/' + external_id, verified: verifyChk.checked ? 1 : 0 },
+        body: { provider, external_id, external_url: url, verified: verifyChk.checked ? 1 : 0 },
       });
       toast('Linked → ' + name);
       closeModal();
@@ -965,12 +969,17 @@ async function renderWorkflows(main) {
   if (Array.isArray(data.providers) && data.providers.length) {
     const strip = el('div', { class: 'form-grid', style: 'grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); margin:12px 0 6px;' });
     for (const p of data.providers) {
+      const sr = p.month_success_rate;
+      const cost = Number(p.month_cost_eur || 0);
       strip.appendChild(el('div', {},
         el('div', { style: 'font-size:9px; color:var(--t3); letter-spacing:.1em; text-transform:uppercase; margin-bottom:2px;' }, p.provider),
-        el('div', { style: 'font-size:13px; font-weight:600; display:flex; gap:6px; align-items:center;' },
+        el('div', { style: 'font-size:13px; font-weight:600; display:flex; gap:6px; align-items:center; flex-wrap:wrap;' },
           el('span', { class: 'pill ' + (p.configured ? 'pill-ok' : 'pill-warn') }, p.configured ? 'configured' : 'no key'),
           el('span', {}, `${p.used} / ${p.cap} today`),
+          sr != null ? el('span', { class: 'pill ' + (sr >= 0.95 ? 'pill-ok' : sr >= 0.8 ? 'pill-warn' : 'pill-bad'), style:'font-size:10px;' }, `${(sr*100).toFixed(0)}% ok / mo`) : null,
         ),
+        el('div', { style: 'font-size:10px; color:var(--t3); margin-top:2px;' },
+          `${p.month_calls || 0} calls this month · €${cost.toFixed(4)} cost${p.cost_per_call_eur ? ` · €${Number(p.cost_per_call_eur).toFixed(4)}/call` : ''}`),
         p.last_error ? el('div', { style: 'font-size:10px; color:var(--rl); margin-top:2px;' }, 'last: ' + p.last_error.slice(0, 80)) : null,
       ));
     }

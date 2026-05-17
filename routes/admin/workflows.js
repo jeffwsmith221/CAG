@@ -29,15 +29,24 @@ router.get('/status', (req, res) => {
   // External provider quota + last-error visibility (Task #10).
   const providers = [];
   try {
+    const base = require('../../lib/providers/base');
+    const af = require('../../lib/providers/api-football');
     const fd = require('../../lib/providers/football-data');
     const sa = require('../../lib/providers/social-aggregator');
-    for (const p of [fd, sa]) {
+    for (const p of [af, fd, sa]) {
       const q = p.getQuota();
+      const s = base.getProviderStats(q.provider);
       const last = db.prepare(`SELECT created_at, ok, status, error FROM provider_call_log
                                WHERE provider=? ORDER BY id DESC LIMIT 1`).get(q.provider);
       providers.push({
         provider: q.provider, configured: p.isConfigured(),
         day: q.day, used: q.used, cap: q.cap, remaining: q.remaining,
+        month_bucket:       s.month_bucket,
+        month_calls:        s.month_calls,
+        month_cost_eur:     s.month_cost_eur,
+        month_success_rate: s.month_success_rate,
+        day_success_rate:   s.day_success_rate,
+        cost_per_call_eur:  s.cost_per_call_eur,
         last_call_at: last ? last.created_at : null,
         last_call_ok: last ? !!last.ok : null,
         last_error:   last && !last.ok ? last.error : null,
@@ -300,13 +309,20 @@ router.get('/sync/player/:id/search', async (req, res) => {
   const ent = db.prepare('SELECT id, type, name FROM dashboard_entities WHERE id=?').get(id);
   if (!ent) return res.status(404).json({ error: 'unknown_entity' });
   if (ent.type !== 'player') return res.status(400).json({ error: 'not_player' });
-  const provider = req.query.provider || 'football_data';
-  const q = String(req.query.q || ent.name || '').trim();
-  if (provider !== 'football_data') return res.status(400).json({ error: 'unsupported_provider' });
+  const af = require('../../lib/providers/api-football');
   const fd = require('../../lib/providers/football-data');
-  if (!fd.isConfigured()) return res.status(400).json({ error: 'provider_not_configured', message: 'Set FOOTBALL_DATA_API_KEY to enable provider search.' });
+  // Default to whichever provider is configured; api_football wins when both are.
+  const requested = req.query.provider;
+  const provider = requested || (af.isConfigured() ? af.PROVIDER : fd.PROVIDER);
+  const q = String(req.query.q || ent.name || '').trim();
+  const client = provider === af.PROVIDER ? af : provider === fd.PROVIDER ? fd : null;
+  if (!client) return res.status(400).json({ error: 'unsupported_provider' });
+  if (!client.isConfigured()) {
+    const envName = provider === af.PROVIDER ? 'API_FOOTBALL_KEY' : 'FOOTBALL_DATA_API_KEY';
+    return res.status(400).json({ error: 'provider_not_configured', message: `Set ${envName} to enable ${provider} search.` });
+  }
   try {
-    const hits = await fd.searchPlayer(q);
+    const hits = await client.searchPlayer(q);
     res.json({ provider, query: q, hits });
   } catch (e) {
     res.status(500).json({ error: 'search_failed', message: e.message });
