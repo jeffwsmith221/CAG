@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="70%">
+      <stop offset="0%" stop-color="#1A3B6E"/>
+      <stop offset="60%" stop-color="#0A1B3D"/>
+      <stop offset="100%" stop-color="#02060F"/>
+    </radialGradient>
+    <linearGradient id="jersey" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#C8102E"/>
+      <stop offset="50%" stop-color="#0A1B3D"/>
+      <stop offset="100%" stop-color="#C8102E"/>
+    </linearGradient>
+    <radialGradient id="skin" cx="50%" cy="40%" r="55%">
+      <stop offset="0%" stop-color="#E8B797"/>
+      <stop offset="100%" stop-color="#9A6A4E"/>
+    </radialGradient>
+  </defs>
+  <rect width="1080" height="1080" fill="url(#bg)"/>
+  <g opacity="0.18" stroke="#FFFFFF" stroke-width="2" fill="none">
+    <circle cx="540" cy="540" r="380"/>
+    <circle cx="540" cy="540" r="280"/>
+    <circle cx="540" cy="540" r="180"/>
+  </g>
+  <!-- shoulders / jersey -->
+  <path d="M180 1080 Q 180 760 540 720 Q 900 760 900 1080 Z" fill="url(#jersey)"/>
+  <path d="M460 720 L 540 800 L 620 720 L 620 760 L 540 830 L 460 760 Z" fill="#FFFFFF" opacity="0.85"/>
+  <!-- neck -->
+  <rect x="500" y="660" width="80" height="80" fill="url(#skin)"/>
+  <!-- head -->
+  <ellipse cx="540" cy="540" rx="170" ry="200" fill="url(#skin)"/>
+  <!-- hair -->
+  <path d="M370 480 Q 380 320 540 300 Q 700 320 710 480 Q 700 410 540 400 Q 380 410 370 480 Z" fill="#1F140A"/>
+  <!-- eyes -->
+  <ellipse cx="475" cy="545" rx="18" ry="10" fill="#FFFFFF"/>
+  <ellipse cx="605" cy="545" rx="18" ry="10" fill="#FFFFFF"/>
+  <circle cx="478" cy="546" r="6" fill="#1F140A"/>
+  <circle cx="608" cy="546" r="6" fill="#1F140A"/>
+  <!-- brows -->
+  <rect x="450" y="510" width="50" height="6" fill="#1F140A"/>
+  <rect x="580" y="510" width="50" height="6" fill="#1F140A"/>
+  <!-- nose -->
+  <path d="M540 555 L 525 625 L 555 625 Z" fill="#9A6A4E" opacity="0.5"/>
+  <!-- mouth -->
+  <path d="M495 665 Q 540 685 585 665" stroke="#5A2E22" stroke-width="5" fill="none" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="shield2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F4C542"/>
+      <stop offset="100%" stop-color="#8C6A12"/>
+    </linearGradient>
+  </defs>
+  <path d="M200 30 L 360 80 L 360 220 Q 360 320 200 380 Q 40 320 40 220 L 40 80 Z" fill="url(#shield2)" stroke="#FFFFFF" stroke-width="8"/>
+  <path d="M200 80 L 320 110 L 320 220 Q 320 290 200 340 Q 80 290 80 220 L 80 110 Z" fill="#1B1B1B"/>
+  <text x="200" y="240" text-anchor="middle" fill="#F4C542" font-family="Inter, Helvetica, Arial, sans-serif" font-size="110" font-weight="900" font-style="italic">FC</text>
+</svg>

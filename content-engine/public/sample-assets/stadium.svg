@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1920" width="1920" height="1920">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0A1B3D"/>
+      <stop offset="50%" stop-color="#1A3B6E"/>
+      <stop offset="100%" stop-color="#3C1620"/>
+    </linearGradient>
+    <radialGradient id="floodlight" cx="50%" cy="0%" r="70%">
+      <stop offset="0%" stop-color="rgba(255,235,180,0.55)"/>
+      <stop offset="60%" stop-color="rgba(255,235,180,0.06)"/>
+      <stop offset="100%" stop-color="rgba(255,235,180,0)"/>
+    </radialGradient>
+    <linearGradient id="pitch" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1E6E2A"/>
+      <stop offset="100%" stop-color="#0B3915"/>
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="1920" fill="url(#sky)"/>
+  <rect width="1920" height="1000" fill="url(#floodlight)"/>
+  <!-- crowd rows -->
+  <g>
+    <rect x="0" y="900" width="1920" height="260" fill="#0A1B3D"/>
+    <rect x="0" y="1140" width="1920" height="40" fill="#C8102E" opacity="0.55"/>
+    <g fill="#FFFFFF" opacity="0.18">
+      <rect x="0" y="940" width="1920" height="6"/>
+      <rect x="0" y="980" width="1920" height="6"/>
+      <rect x="0" y="1020" width="1920" height="6"/>
+      <rect x="0" y="1060" width="1920" height="6"/>
+      <rect x="0" y="1100" width="1920" height="6"/>
+    </g>
+    <!-- specks of crowd -->
+    <g fill="#FFFFFF" opacity="0.35">
+      <circle cx="120" cy="950" r="3"/><circle cx="220" cy="965" r="3"/><circle cx="320" cy="945" r="3"/>
+      <circle cx="420" cy="985" r="3"/><circle cx="520" cy="955" r="3"/><circle cx="620" cy="975" r="3"/>
+      <circle cx="720" cy="945" r="3"/><circle cx="820" cy="965" r="3"/><circle cx="920" cy="985" r="3"/>
+      <circle cx="1020" cy="955" r="3"/><circle cx="1120" cy="975" r="3"/><circle cx="1220" cy="945" r="3"/>
+      <circle cx="1320" cy="965" r="3"/><circle cx="1420" cy="985" r="3"/><circle cx="1520" cy="955" r="3"/>
+      <circle cx="1620" cy="975" r="3"/><circle cx="1720" cy="945" r="3"/><circle cx="1820" cy="965" r="3"/>
+    </g>
+  </g>
+  <!-- pitch -->
+  <polygon points="0,1180 1920,1180 1920,1920 0,1920" fill="url(#pitch)"/>
+  <!-- pitch stripes -->
+  <g opacity="0.20" fill="#FFFFFF">
+    <rect x="0" y="1180" width="1920" height="100"/>
+    <rect x="0" y="1380" width="1920" height="100"/>
+    <rect x="0" y="1580" width="1920" height="100"/>
+    <rect x="0" y="1780" width="1920" height="100"/>
+  </g>
+  <!-- centre circle -->
+  <circle cx="960" cy="1620" r="200" stroke="#FFFFFF" stroke-width="6" fill="none" opacity="0.6"/>
+  <line x1="0" y1="1620" x2="1920" y2="1620" stroke="#FFFFFF" stroke-width="6" opacity="0.6"/>
+  <!-- floodlight poles -->
+  <g fill="#FFE9A8" opacity="0.85">
+    <circle cx="180" cy="220" r="22"/>
+    <circle cx="600" cy="160" r="22"/>
+    <circle cx="1320" cy="160" r="22"/>
+    <circle cx="1740" cy="220" r="22"/>
+  </g>
+</svg>

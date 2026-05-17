@@ -1,0 +1,346 @@
+import puppeteer, { Browser } from "puppeteer";
+import Handlebars from "handlebars";
+import { existsSync } from "fs";
+import fs from "fs/promises";
+import path from "path";
+
+/**
+ * Locate a working Chromium binary. Prefers an explicit env var (set in
+ * production / Replit), then falls back to a few well-known NixOS / system
+ * locations, then to puppeteer's bundled chromium download.
+ */
+function resolveChromiumExecutable(): string | undefined {
+  if (process.env.PUPPETEER_EXECUTABLE_PATH) {
+    return process.env.PUPPETEER_EXECUTABLE_PATH;
+  }
+  const candidates = [
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+    "/usr/bin/google-chrome",
+    "/run/current-system/sw/bin/chromium",
+  ];
+  for (const c of candidates) {
+    if (existsSync(c)) return c;
+  }
+  // Last resort: scan /nix/store for a chromium binary symlinked from PATH.
+  const pathDirs = (process.env.PATH || "").split(":");
+  for (const d of pathDirs) {
+    const p = path.join(d, "chromium");
+    if (existsSync(p)) return p;
+  }
+  return undefined; // puppeteer will use its bundled chromium
+}
+
+export const PLATFORM_DIMENSIONS: Record<
+  string,
+  { width: number; height: number | null; fluidHeight?: boolean }
+> = {
+  "instagram-square": { width: 1080, height: 1080 },
+  "instagram-portrait": { width: 1080, height: 1350 },
+  "instagram-story": { width: 1080, height: 1920 },
+  tiktok: { width: 1080, height: 1920 },
+  "facebook-post": { width: 1200, height: 630 },
+  "facebook-event": { width: 820, height: 312 },
+  "x-card": { width: 1600, height: 900 },
+  "weibo-square": { width: 1080, height: 1080 },
+  "youtube-thumbnail": { width: 1280, height: 720 },
+  "email-header": { width: 600, height: 300 },
+  "email-newsletter": { width: 600, height: null, fluidHeight: true },
+};
+
+export interface TemplateRegistryEntry {
+  id: string;
+  platform: keyof typeof PLATFORM_DIMENSIONS;
+  /** Folder under templates/ */
+  folder: string;
+  /** File basename (no extension) */
+  file: string;
+  /** Headline auto-size thresholds: [longThreshold, longSize, midThreshold, midSize, shortSize] */
+  headline: [number, number, number, number, number];
+}
+
+/**
+ * Registry of the 5 core templates this task ships. Adding a template means
+ * dropping HTML + variables.json into templates/, then adding an entry here.
+ */
+export const TEMPLATE_REGISTRY: Record<string, TemplateRegistryEntry> = {
+  "instagram/square-player": {
+    id: "instagram/square-player",
+    platform: "instagram-square",
+    folder: "instagram",
+    file: "square-player",
+    headline: [30, 52, 20, 64, 80],
+  },
+  "instagram/square-matchday": {
+    id: "instagram/square-matchday",
+    platform: "instagram-square",
+    folder: "instagram",
+    file: "square-matchday",
+    headline: [30, 44, 20, 56, 72],
+  },
+  "instagram/story-announce": {
+    id: "instagram/story-announce",
+    platform: "instagram-story",
+    folder: "instagram",
+    file: "story-announce",
+    headline: [40, 96, 24, 132, 168],
+  },
+  "facebook/post-wide": {
+    id: "facebook/post-wide",
+    platform: "facebook-post",
+    folder: "facebook",
+    file: "post-wide",
+    headline: [40, 30, 24, 38, 46],
+  },
+  "email/newsletter": {
+    id: "email/newsletter",
+    platform: "email-newsletter",
+    folder: "email",
+    file: "newsletter",
+    headline: [40, 22, 24, 26, 30],
+  },
+};
+
+export interface RenderOptions {
+  templatePath: string;
+  variables: Record<string, unknown>;
+  outputPath: string;
+  width: number;
+  height: number | null;
+  deviceScaleFactor?: number;
+  fluidHeight?: boolean;
+}
+
+export interface RenderTemplateInput {
+  templateId: string;
+  variables: Record<string, unknown>;
+  batchId: string;
+  language: "en" | "it";
+  /** Absolute project root for resolving public/ and templates/. Defaults to content-engine project root. */
+  projectRoot?: string;
+}
+
+export interface RenderTemplateResult {
+  absolutePath: string;
+  publicPath: string;
+  templateId: string;
+  platform: string;
+  width: number;
+  height: number | null;
+  language: string;
+  batchId: string;
+}
+
+const DEFAULT_ROOT = path.resolve(__dirname, "..", "..");
+
+/**
+ * Compute the headline size for a template given its text content using the
+ * registry's threshold tuple: [longCharThreshold, longSize, midCharThreshold, midSize, shortSize].
+ */
+export function autoHeadlineSize(
+  text: string,
+  thresholds: TemplateRegistryEntry["headline"],
+): number {
+  const len = String(text ?? "").length;
+  const [longChars, longSize, midChars, midSize, shortSize] = thresholds;
+  if (len > longChars) return longSize;
+  if (len > midChars) return midSize;
+  return shortSize;
+}
+
+/**
+ * Resolve sample-asset style absolute paths ("/sample-assets/foo.svg",
+ * "/assets/CAG-01.png") to file:// URLs rooted at content-engine/public so
+ * Puppeteer can load them via setContent.
+ */
+function resolveAssetUrls(
+  value: unknown,
+  projectRoot: string,
+): unknown {
+  if (typeof value === "string") {
+    if (value.startsWith("/") && !value.startsWith("//")) {
+      const abs = path.join(projectRoot, "public", value.replace(/^\//, ""));
+      return `file://${abs}`;
+    }
+    return value;
+  }
+  if (Array.isArray(value)) {
+    return value.map((v) => resolveAssetUrls(v, projectRoot));
+  }
+  if (value && typeof value === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      out[k] = resolveAssetUrls(v, projectRoot);
+    }
+    return out;
+  }
+  return value;
+}
+
+/**
+ * Low-level renderer: compile + screenshot. Exposed so tests / scripts can
+ * render an arbitrary HTML file at an exact viewport without going through
+ * the template registry.
+ */
+export async function renderTemplateToPNG(
+  options: RenderOptions,
+): Promise<string> {
+  const {
+    templatePath,
+    variables,
+    outputPath,
+    width,
+    height,
+    deviceScaleFactor = 2,
+    fluidHeight = false,
+  } = options;
+
+  const source = await fs.readFile(templatePath, "utf8");
+  const compiled = Handlebars.compile(source, { noEscape: false });
+  const html = compiled(variables);
+
+  await fs.mkdir(path.dirname(outputPath), { recursive: true });
+
+  let browser: Browser | null = null;
+  try {
+    browser = await puppeteer.launch({
+      headless: true,
+      executablePath: resolveChromiumExecutable(),
+      args: [
+        "--no-sandbox",
+        "--disable-setuid-sandbox",
+        "--disable-dev-shm-usage",
+        "--disable-gpu",
+        "--font-render-hinting=medium",
+      ],
+    });
+    const page = await browser.newPage();
+    await page.setViewport({
+      width,
+      height: height ?? 800,
+      deviceScaleFactor,
+    });
+
+    // Use setContent with networkidle0 so all embedded images resolve before
+    // we screenshot. file:// URLs count as "network" requests for Puppeteer.
+    await page.setContent(html, {
+      waitUntil: "load",
+      timeout: 30_000,
+    });
+    // setContent's typings don't accept "networkidle0", so we wait for the
+    // network to go quiet explicitly. This is what lets background-image URLs
+    // and <img> tags finish resolving before we screenshot.
+    try {
+      await page.waitForNetworkIdle({ idleTime: 300, timeout: 15_000 });
+    } catch {
+      // Soft-fail: a slow/blocked asset shouldn't kill the whole render.
+    }
+
+    // Make sure custom / web fonts have finished loading before we paint.
+    try {
+      await page.evaluate(
+        async () => (document as any).fonts && (document as any).fonts.ready,
+      );
+    } catch {
+      // fonts API not available — fall through.
+    }
+
+    const clip = fluidHeight
+      ? undefined
+      : { x: 0, y: 0, width, height: height as number };
+
+    await page.screenshot({
+      path: outputPath,
+      type: "png",
+      omitBackground: false,
+      fullPage: fluidHeight,
+      clip,
+    });
+
+    return outputPath;
+  } finally {
+    if (browser) {
+      try {
+        await browser.close();
+      } catch {
+        // Ignore close errors; we don't want them to mask the real one.
+      }
+    }
+  }
+}
+
+/**
+ * High-level renderer driven by the template registry. Resolves output paths,
+ * fills in HEADLINE_SIZE / LANGUAGE / CLUB_LOGO_URL defaults, and rewrites
+ * relative public asset paths to file:// URLs.
+ */
+export async function renderRegisteredTemplate(
+  input: RenderTemplateInput,
+): Promise<RenderTemplateResult> {
+  const entry = TEMPLATE_REGISTRY[input.templateId];
+  if (!entry) {
+    throw new Error(
+      `Unknown templateId: ${input.templateId}. Known: ${Object.keys(TEMPLATE_REGISTRY).join(", ")}`,
+    );
+  }
+  const dims = PLATFORM_DIMENSIONS[entry.platform];
+  if (!dims) {
+    throw new Error(`Unknown platform for template ${input.templateId}: ${entry.platform}`);
+  }
+
+  const root = input.projectRoot ?? DEFAULT_ROOT;
+  const templatePath = path.join(
+    root,
+    "templates",
+    entry.folder,
+    `${entry.file}.html`,
+  );
+
+  // Build the variables we hand to Handlebars: defaults, headline auto-sizing,
+  // and asset URL rewriting.
+  const merged: Record<string, unknown> = {
+    LANGUAGE: input.language,
+    CLUB_LOGO_URL: "/assets/CAG-01.png",
+    ...input.variables,
+  };
+  if (merged.HEADLINE_SIZE === undefined || merged.HEADLINE_SIZE === null) {
+    merged.HEADLINE_SIZE = autoHeadlineSize(
+      String(merged.HEADLINE ?? ""),
+      entry.headline,
+    );
+  }
+  const resolved = resolveAssetUrls(merged, root) as Record<string, unknown>;
+
+  // Deterministic output path: public/generated/{batchId}/{platformDir}/{language}/{templateName}.png
+  const outputPath = path.join(
+    root,
+    "public",
+    "generated",
+    input.batchId,
+    entry.folder,
+    input.language,
+    `${entry.file}.png`,
+  );
+
+  await renderTemplateToPNG({
+    templatePath,
+    variables: resolved,
+    outputPath,
+    width: dims.width,
+    height: dims.height,
+    fluidHeight: dims.fluidHeight ?? false,
+  });
+
+  const publicPath = `/generated/${input.batchId}/${entry.folder}/${input.language}/${entry.file}.png`;
+
+  return {
+    absolutePath: outputPath,
+    publicPath,
+    templateId: input.templateId,
+    platform: entry.platform,
+    width: dims.width,
+    height: dims.height,
+    language: input.language,
+    batchId: input.batchId,
+  };
+}

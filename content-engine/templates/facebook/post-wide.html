@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="{{LANGUAGE}}">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    width: 1200px;
+    height: 630px;
+    overflow: hidden;
+    font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+    background: #0A1B3D;
+    color: #FFFFFF;
+    position: relative;
+    display: flex;
+  }
+  .left {
+    flex: 0 0 720px;
+    height: 100%;
+    position: relative;
+    background: #0A1B3D;
+  }
+  .hero {
+    position: absolute;
+    inset: 0;
+    background-image: url('{{HERO_IMAGE_URL}}');
+    background-size: cover;
+    background-position: center;
+  }
+  .hero-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(10,27,61,0) 60%, rgba(10,27,61,0.85) 100%);
+  }
+  .right {
+    flex: 1;
+    height: 100%;
+    background: linear-gradient(160deg, #0A1B3D 0%, #061029 100%);
+    padding: 48px 44px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+  }
+  .accent-bar {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 6px;
+    background: linear-gradient(180deg, #C8102E 0%, #1BA3B8 100%);
+  }
+  .top-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 8px;
+  }
+  .logo {
+    width: 48px;
+    height: 48px;
+    object-fit: contain;
+  }
+  .club {
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.8);
+  }
+  .label {
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: #1BA3B8;
+    margin-bottom: 14px;
+  }
+  .headline {
+    font-size: {{HEADLINE_SIZE}}px;
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    margin-bottom: 14px;
+  }
+  .subheadline {
+    font-size: 18px;
+    line-height: 1.45;
+    color: rgba(255,255,255,0.78);
+    font-weight: 400;
+    margin-bottom: 18px;
+  }
+  .cta {
+    display: inline-flex;
+    align-self: flex-start;
+    padding: 12px 22px;
+    background: #C8102E;
+    color: #FFFFFF;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    border-radius: 8px;
+  }
+  .url {
+    font-size: 12px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.45);
+    font-weight: 700;
+  }
+</style>
+</head>
+<body>
+  <div class="left">
+    <div class="hero"></div>
+    <div class="hero-overlay"></div>
+  </div>
+  <div class="right">
+    <div class="accent-bar"></div>
+    <div>
+      <div class="top-row">
+        <img class="logo" src="{{CLUB_LOGO_URL}}" alt="Cagliari Calcio">
+        <div class="club">Cagliari Calcio</div>
+      </div>
+      <div class="label">{{LABEL_TEXT}}</div>
+      <div class="headline">{{HEADLINE}}</div>
+      {{#if SUBHEADLINE}}<div class="subheadline">{{SUBHEADLINE}}</div>{{/if}}
+      {{#if CTA_TEXT}}<div class="cta">{{CTA_TEXT}}</div>{{/if}}
+    </div>
+    <div class="url">{{URL_LABEL}}</div>
+  </div>
+</body>
+</html>

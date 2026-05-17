@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="{{LANGUAGE}}">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    width: 1080px;
+    height: 1080px;
+    overflow: hidden;
+    font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+    background: #0A1B3D;
+    position: relative;
+    color: #FFFFFF;
+  }
+  .hero-image {
+    position: absolute;
+    inset: 0;
+    background-image: url('{{HERO_IMAGE_URL}}');
+    background-size: cover;
+    background-position: center top;
+    background-color: #0A1B3D;
+  }
+  .gradient-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      to bottom,
+      rgba(0,0,0,0) 30%,
+      rgba(0,48,135,0.4) 60%,
+      rgba(200,16,46,0.9) 85%,
+      rgba(0,0,0,0.95) 100%
+    );
+  }
+  .logo {
+    position: absolute;
+    top: 32px;
+    left: 32px;
+    width: 72px;
+    height: 72px;
+    object-fit: contain;
+  }
+  .sponsor-logo {
+    position: absolute;
+    top: 32px;
+    right: 32px;
+    height: 48px;
+    opacity: 0.9;
+  }
+  .content-area {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 0 40px 40px;
+  }
+  .player-number {
+    font-size: 240px;
+    font-weight: 900;
+    color: rgba(255,255,255,0.10);
+    position: absolute;
+    bottom: 20px;
+    right: 32px;
+    line-height: 1;
+    font-style: italic;
+    letter-spacing: -0.04em;
+  }
+  .label {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #1BA3B8;
+    margin-bottom: 8px;
+  }
+  .headline {
+    font-size: {{HEADLINE_SIZE}}px;
+    font-weight: 800;
+    color: #FFFFFF;
+    line-height: 1.05;
+    margin-bottom: 12px;
+    letter-spacing: -0.02em;
+  }
+  .subheadline {
+    font-size: 22px;
+    color: rgba(255,255,255,0.85);
+    font-weight: 400;
+    line-height: 1.4;
+    margin-bottom: 20px;
+    max-width: 720px;
+  }
+  .stat-row {
+    display: flex;
+    gap: 28px;
+    border-top: 1px solid rgba(255,255,255,0.2);
+    padding-top: 16px;
+  }
+  .stat { display: flex; flex-direction: column; gap: 4px; }
+  .stat-value {
+    font-size: 36px;
+    font-weight: 800;
+    color: #C8102E;
+    line-height: 1;
+  }
+  .stat-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: rgba(255,255,255,0.6);
+  }
+  .watermark {
+    position: absolute;
+    bottom: 40px;
+    right: 40px;
+    font-size: 13px;
+    color: rgba(255,255,255,0.4);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+  }
+</style>
+</head>
+<body>
+  <div class="hero-image"></div>
+  <div class="gradient-overlay"></div>
+  <img class="logo" src="{{CLUB_LOGO_URL}}" alt="Cagliari Calcio">
+  {{#if SPONSOR_LOGO}}<img class="sponsor-logo" src="{{SPONSOR_LOGO}}" alt="{{SPONSOR_NAME}}">{{/if}}
+  {{#if PLAYER_NUMBER}}<div class="player-number">{{PLAYER_NUMBER}}</div>{{/if}}
+  <div class="content-area">
+    <div class="label">{{LABEL_TEXT}}</div>
+    <div class="headline">{{HEADLINE}}</div>
+    {{#if SUBHEADLINE}}<div class="subheadline">{{SUBHEADLINE}}</div>{{/if}}
+    {{#if SHOW_STATS}}
+    <div class="stat-row">
+      {{#each STATS}}
+      <div class="stat">
+        <div class="stat-value">{{this.value}}</div>
+        <div class="stat-label">{{this.label}}</div>
+      </div>
+      {{/each}}
+    </div>
+    {{/if}}
+  </div>
+  <div class="watermark">cagliaricalcio.com</div>
+</body>
+</html>

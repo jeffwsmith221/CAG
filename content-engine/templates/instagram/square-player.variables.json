@@ -1,0 +1,19 @@
+{
+  "template": "square-player",
+  "platform": "instagram-square",
+  "dimensions": { "width": 1080, "height": 1080 },
+  "variables": [
+    { "key": "HERO_IMAGE_URL", "type": "url", "required": true, "description": "Player photo, ideally portrait, centered face" },
+    { "key": "HEADLINE", "type": "string", "required": true, "maxLength": 40, "description": "Player name or bold statement" },
+    { "key": "HEADLINE_SIZE", "type": "number", "auto": true, "description": "Auto-calculated based on text length: >30 chars = 52px, >20 = 64px, else 80px" },
+    { "key": "SUBHEADLINE", "type": "string", "required": false, "maxLength": 80 },
+    { "key": "LABEL_TEXT", "type": "string", "required": true, "examples": ["PLAYER SPOTLIGHT", "PROFILO GIOCATORE"] },
+    { "key": "PLAYER_NUMBER", "type": "string", "required": false },
+    { "key": "STATS", "type": "array", "maxItems": 3, "itemSchema": { "value": "string", "label": "string" } },
+    { "key": "SHOW_STATS", "type": "boolean", "default": false },
+    { "key": "CLUB_LOGO_URL", "type": "url", "default": "/assets/CAG-01.png" },
+    { "key": "SPONSOR_LOGO", "type": "url", "required": false },
+    { "key": "SPONSOR_NAME", "type": "string", "required": false },
+    { "key": "LANGUAGE", "type": "enum", "values": ["en", "it"], "required": true }
+  ]
+}

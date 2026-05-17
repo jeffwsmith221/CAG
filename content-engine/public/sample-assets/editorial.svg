@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" width="1200" height="700">
+  <defs>
+    <linearGradient id="esky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0A1B3D"/>
+      <stop offset="100%" stop-color="#1A3B6E"/>
+    </linearGradient>
+    <linearGradient id="epitch" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1E6E2A"/>
+      <stop offset="100%" stop-color="#0B3915"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="700" fill="url(#esky)"/>
+  <rect x="0" y="380" width="1200" height="320" fill="url(#epitch)"/>
+  <g opacity="0.18" fill="#FFFFFF">
+    <rect x="0" y="380" width="1200" height="40"/>
+    <rect x="0" y="460" width="1200" height="40"/>
+    <rect x="0" y="540" width="1200" height="40"/>
+    <rect x="0" y="620" width="1200" height="40"/>
+  </g>
+  <circle cx="600" cy="540" r="120" stroke="#FFFFFF" stroke-width="4" fill="none" opacity="0.5"/>
+  <g fill="#C8102E">
+    <circle cx="320" cy="500" r="14"/>
+    <circle cx="780" cy="520" r="14"/>
+    <circle cx="940" cy="480" r="14"/>
+  </g>
+  <g fill="#FFFFFF" opacity="0.85">
+    <rect x="316" y="430" width="8" height="80"/>
+    <rect x="776" y="450" width="8" height="80"/>
+    <rect x="936" y="410" width="8" height="80"/>
+  </g>
+  <g fill="#FFE9A8" opacity="0.9">
+    <circle cx="120" cy="80" r="18"/>
+    <circle cx="420" cy="50" r="18"/>
+    <circle cx="780" cy="50" r="18"/>
+    <circle cx="1080" cy="80" r="18"/>
+  </g>
+</svg>
