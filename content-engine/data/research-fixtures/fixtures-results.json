@@ -1,0 +1,55 @@
+{
+  "competition": "Serie A 2025/26",
+  "recentResults": [
+    {
+      "matchId": "sa-2026-r12-cag-nap",
+      "date": "2026-05-10",
+      "home": "Cagliari",
+      "away": "Napoli",
+      "score": "2-1",
+      "venue": "Unipol Domus",
+      "highlights": [
+        "Lapadula brace, late winner in the 88'",
+        "First Serie A home win against Napoli since 2017"
+      ]
+    },
+    {
+      "matchId": "sa-2026-r11-jve-cag",
+      "date": "2026-05-03",
+      "home": "Juventus",
+      "away": "Cagliari",
+      "score": "1-1",
+      "venue": "Allianz Stadium",
+      "highlights": ["Viola equalizer with a 25-yard strike"]
+    }
+  ],
+  "upcomingFixtures": [
+    {
+      "matchId": "sa-2026-r13-mil-cag",
+      "date": "2026-05-18",
+      "home": "Milan",
+      "away": "Cagliari",
+      "venue": "San Siro",
+      "kickoffLocal": "20:45",
+      "tv": "DAZN",
+      "rivalryNote": "First trip to San Siro since the 2024 relegation battle."
+    },
+    {
+      "matchId": "sa-2026-r14-cag-rom",
+      "date": "2026-05-24",
+      "home": "Cagliari",
+      "away": "Roma",
+      "venue": "Unipol Domus",
+      "kickoffLocal": "18:00",
+      "tv": "DAZN/Sky",
+      "rivalryNote": "Sold-out home derby of the South."
+    }
+  ],
+  "anniversaries": [
+    {
+      "date": "2026-05-20",
+      "label": "55 anni dallo scudetto 1970",
+      "tags": ["heritage", "scudetto", "Riva"]
+    }
+  ]
+}

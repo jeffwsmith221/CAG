@@ -1,0 +1,39 @@
+{
+  "timezone": "Europe/Rome",
+  "events": [
+    {
+      "id": "ecom-2026-home-kit-launch",
+      "date": "2026-07-08",
+      "type": "product_launch",
+      "title": "2026/27 Home Kit Reveal",
+      "sponsor": "Macron",
+      "hook": "First look at the new home shirt — heritage stripes return.",
+      "platforms": ["instagram", "tiktok", "facebook", "x", "weibo"]
+    },
+    {
+      "id": "ecom-2026-may-sale",
+      "date": "2026-05-22",
+      "type": "sale",
+      "title": "End-of-Season Store Sale",
+      "discountPct": 30,
+      "hook": "Last chance to grab 2025/26 merch at -30%.",
+      "platforms": ["instagram", "facebook", "email"]
+    },
+    {
+      "id": "ecom-2026-fan-day",
+      "date": "2026-06-01",
+      "type": "event",
+      "title": "Open Training & Fan Day",
+      "hook": "Meet the squad at the Asseminello centre.",
+      "platforms": ["instagram", "tiktok", "facebook"]
+    },
+    {
+      "id": "ecom-2026-china-tour",
+      "date": "2026-07-25",
+      "type": "tour",
+      "title": "Asia Tour Announcement",
+      "hook": "Pre-season friendlies in Shanghai and Beijing.",
+      "platforms": ["weibo", "instagram", "x"]
+    }
+  ]
+}

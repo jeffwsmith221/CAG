@@ -1,0 +1,64 @@
+{
+  "season": "2025/26",
+  "updatedAt": "2026-05-13",
+  "players": [
+    {
+      "id": "lapadula",
+      "name": "Gianluca Lapadula",
+      "position": "ST",
+      "apps": 31,
+      "goals": 14,
+      "assists": 4,
+      "minutes": 2540,
+      "lastFiveForm": ["G", "G", "-", "A", "G"],
+      "narratives": [
+        "Career-best Serie A scoring streak.",
+        "Captain on derby nights — fan-favourite hero shots."
+      ],
+      "birthday": "1990-02-07"
+    },
+    {
+      "id": "viola",
+      "name": "Nicolas Viola",
+      "position": "MF",
+      "apps": 28,
+      "goals": 6,
+      "assists": 5,
+      "minutes": 2100,
+      "lastFiveForm": ["G", "-", "A", "G", "-"],
+      "narratives": [
+        "Set-piece specialist — three of his goals from outside the box."
+      ],
+      "birthday": "1989-10-12"
+    },
+    {
+      "id": "deiola",
+      "name": "Alessandro Deiola",
+      "position": "MF",
+      "apps": 33,
+      "goals": 2,
+      "assists": 3,
+      "minutes": 2780,
+      "lastFiveForm": ["-", "-", "A", "-", "G"],
+      "narratives": [
+        "Sardinia-born captain story — local heritage angle.",
+        "Most tackles in the squad this season."
+      ],
+      "birthday": "1995-08-01"
+    },
+    {
+      "id": "scuffet",
+      "name": "Simone Scuffet",
+      "position": "GK",
+      "apps": 30,
+      "cleanSheets": 8,
+      "saves": 102,
+      "minutes": 2700,
+      "lastFiveForm": ["CS", "-", "CS", "-", "-"],
+      "narratives": [
+        "Triple-save vs Inter went viral — strong reel material."
+      ],
+      "birthday": "1996-05-31"
+    }
+  ]
+}

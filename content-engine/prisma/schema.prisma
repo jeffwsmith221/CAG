@@ -88,12 +88,15 @@ model Template {
 }
 
 model ContentResearch {
-  id        String    @id @default(cuid())
-  source    String    // trending | manual | scheduled
-  topic     String
-  data      String    // JSON
-  usedAt    DateTime?
-  createdAt DateTime  @default(now())
+  id           String    @id @default(cuid())
+  source       String    // trending | manual | scheduled
+  topic        String
+  data         String    // JSON
+  overallScore Float     @default(0)
+  usedAt       DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([usedAt, overallScore])
 }
 
 model BrandAsset {

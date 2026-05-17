@@ -3,6 +3,11 @@ import fs from "fs/promises";
 import { generateCopyWithCall } from "@/lib/agents/copyAgent";
 import { adaptContentWithCall } from "@/lib/agents/translationAgent";
 import {
+  runResearchAgent,
+  claimTopResearchConcept,
+  type ContentConcept,
+} from "@/lib/agents/researchAgent";
+import {
   TEMPLATE_REGISTRY,
   renderRegisteredTemplate,
 } from "@/lib/render/puppeteer";
@@ -153,19 +158,98 @@ const handleManualTrigger: NodeHandler = async ({ inputs, config, log }) => {
 
 const handleScheduledTrigger: NodeHandler = handleManualTrigger;
 const handleWebhookTrigger: NodeHandler = handleManualTrigger;
+/**
+ * TriggerResearch: claim the top-ranked unused ContentResearch row and inject
+ * it as the seed concept. If the queue is empty, run the agent once to
+ * refill, then claim again. Falls back to the configured topic when nothing
+ * is available so the rest of the workflow still has a non-empty concept.
+ */
 const handleResearchTrigger: NodeHandler = async ({ inputs, config, log }) => {
-  // Stub: research is a downstream task. Pass through with topic noted.
   const merged = mergeInputs(inputs);
   const topic = asStr(config.topic);
-  if (topic && !merged.concept) merged.concept = topic;
-  merged.meta.researchTopic = topic;
-  log(`Research trigger (stub) — topic: "${topic}"`);
+
+  let claimed = await claimTopResearchConcept();
+  if (!claimed) {
+    log("Research queue empty — running research agent to refill");
+    try {
+      await runResearchAgent({ topic, triggerSource: "scheduled" });
+      claimed = await claimTopResearchConcept();
+    } catch (e) {
+      log(`Research refill failed: ${(e as Error).message}`);
+    }
+  }
+
+  if (claimed) {
+    merged.concept = claimed.concept.topic;
+    if (claimed.concept.suggestedPlatforms?.length && !merged.platform) {
+      merged.platform = claimed.concept.suggestedPlatforms[0];
+    }
+    merged.variables = {
+      ...merged.variables,
+      CONCEPT: claimed.concept.topic,
+      ANGLE: claimed.concept.angle,
+      FOCUS: claimed.concept.suggestedFocus,
+    };
+    merged.meta.research = {
+      id: claimed.id,
+      topic: claimed.concept.topic,
+      angle: claimed.concept.angle,
+      scores: claimed.concept.scores,
+      overallScore: claimed.concept.overallScore,
+      hashtags: claimed.concept.hashtags,
+      commercialHook: claimed.concept.commercialHook ?? null,
+    };
+    log(`Research trigger consumed "${claimed.concept.topic}" (score ${claimed.concept.overallScore})`);
+  } else {
+    if (topic && !merged.concept) merged.concept = topic;
+    merged.meta.researchTopic = topic;
+    log(`Research trigger — no concept available, falling back to topic "${topic}"`);
+  }
   return [merged];
 };
 
-const handleResearchAgent: NodeHandler = async ({ inputs, log }) => {
-  log("ResearchAgent not yet implemented — passing concept through unchanged");
-  return inputs.map(cloneCtx);
+/**
+ * ResearchAgent (mid-workflow): run a fresh research pass scoped to the
+ * incoming concept and attach the ranked concepts onto each branch's meta
+ * so downstream nodes (CopyAgent, ImagePromptAgent) can reference them.
+ */
+const handleResearchAgent: NodeHandler = async ({ inputs, config, log }) => {
+  const maxRaw = config.maxIdeas;
+  const maxConcepts = typeof maxRaw === "number" ? maxRaw : parseInt(String(maxRaw ?? "5"), 10);
+  const out: BranchContext[] = [];
+  for (const inp of inputs) {
+    let concepts: ContentConcept[] = [];
+    try {
+      const result = await runResearchAgent({
+        topic: inp.concept,
+        maxConcepts: Number.isNaN(maxConcepts) ? 5 : maxConcepts,
+        triggerSource: "manual",
+      });
+      concepts = result.concepts;
+      log(`ResearchAgent produced ${concepts.length} concepts from ${result.signalsConsidered} signals`);
+    } catch (e) {
+      log(`ResearchAgent failed, passing concept through: ${(e as Error).message}`);
+    }
+    const ctx = cloneCtx(inp);
+    if (concepts.length > 0) {
+      const top = concepts[0];
+      // Replace the concept with the strongest ranked angle so downstream
+      // copy/image agents work from the freshly-researched topic.
+      ctx.concept = top.topic;
+      ctx.variables = {
+        ...ctx.variables,
+        CONCEPT: top.topic,
+        ANGLE: top.angle,
+        FOCUS: top.suggestedFocus,
+      };
+      ctx.meta.research = {
+        topConcept: top,
+        alternates: concepts.slice(1),
+      };
+    }
+    out.push(ctx);
+  }
+  return out;
 };
 
 const handleCopyAgent: NodeHandler = async ({ inputs, config, log }) => {

@@ -1,0 +1,41 @@
+{
+  "region": "Italy / Serie A",
+  "capturedAt": "2026-05-15T08:00:00Z",
+  "topics": [
+    {
+      "tag": "#ForzaCasteddu",
+      "volume24h": 18420,
+      "growthPct": 24.5,
+      "sentiment": "positive",
+      "context": "Match week vs Milan — fans rallying around Lapadula's form."
+    },
+    {
+      "tag": "#SerieA",
+      "volume24h": 142000,
+      "growthPct": 6.1,
+      "sentiment": "neutral",
+      "context": "League-wide title race chatter; Cagliari mid-table."
+    },
+    {
+      "tag": "#RivaForever",
+      "volume24h": 4310,
+      "growthPct": 88.0,
+      "sentiment": "positive",
+      "context": "Anniversary of the 1970 scudetto trending in nostalgia threads."
+    },
+    {
+      "tag": "#CagliariYouth",
+      "volume24h": 920,
+      "growthPct": 12.0,
+      "sentiment": "positive",
+      "context": "Primavera squad reached the semi-final."
+    },
+    {
+      "tag": "#IQuattroMori",
+      "volume24h": 2670,
+      "growthPct": 4.0,
+      "sentiment": "positive",
+      "context": "Brand-aligned, evergreen identity tag."
+    }
+  ]
+}
