@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ADMIN_COOKIE, verifySession } from "@/lib/admin-session";
+import { ADMIN_PASSWORD as HARDCODED_PASSWORD } from "@/lib/admin-credentials";
 
 // ADMIN_PASSWORD cookie-gated middleware for /admin and write-capable APIs.
 // Public routes (root site, static assets) are unaffected.
@@ -33,7 +34,7 @@ export async function middleware(req: NextRequest) {
   if (isAdmin && isPublicAdmin(pathname)) return NextResponse.next();
   if (isProtectedApi && isPublicApi(pathname)) return NextResponse.next();
 
-  const password = process.env.ADMIN_PASSWORD;
+  const password = HARDCODED_PASSWORD;
   if (!password) {
     // Fail closed in non-development: without ADMIN_PASSWORD we cannot gate
     // access, so refuse to serve admin/protected routes instead of allowing

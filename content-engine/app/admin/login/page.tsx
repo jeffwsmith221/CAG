@@ -13,6 +13,7 @@ function LoginForm() {
     rawNext && rawNext.startsWith("/") && !rawNext.startsWith("//")
       ? rawNext
       : "/admin/dashboard";
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -25,7 +26,7 @@ function LoginForm() {
       const res = await fetch("/api/admin/auth/login", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ password }),
+        body: JSON.stringify({ username, password }),
       });
       const body = await res.json();
       if (!res.ok || !body?.success) {
@@ -50,14 +51,25 @@ function LoginForm() {
         </div>
         <h1 className="mt-1 text-2xl font-bold">Staff login</h1>
         <p className="mt-1 text-xs text-white/50">
-          Enter the admin password to access the dashboard.
+          Enter your username and password to access the dashboard.
         </p>
         <label className="mt-5 block text-[11px] font-medium uppercase tracking-wider text-white/70">
+          Username
+        </label>
+        <input
+          type="text"
+          autoFocus
+          autoComplete="username"
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+          className="mt-1 w-full rounded-md border border-white/10 bg-[#0F0F13] px-3 py-2 text-sm outline-none focus:border-white/30"
+        />
+        <label className="mt-4 block text-[11px] font-medium uppercase tracking-wider text-white/70">
           Password
         </label>
         <input
           type="password"
-          autoFocus
+          autoComplete="current-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           className="mt-1 w-full rounded-md border border-white/10 bg-[#0F0F13] px-3 py-2 text-sm outline-none focus:border-white/30"
@@ -69,7 +81,7 @@ function LoginForm() {
         )}
         <button
           type="submit"
-          disabled={busy || !password}
+          disabled={busy || !password || !username}
           className="mt-5 w-full rounded-md bg-emerald-500 px-4 py-2 text-sm font-semibold text-black hover:bg-emerald-400 disabled:opacity-50"
         >
           {busy ? "Signing in…" : "Sign in"}
