@@ -52,10 +52,9 @@ app.use(cors({
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(morgan('dev'));
 app.use(cookieParser());
-app.use(express.json({ limit: '2mb' }));
-app.use(express.static(path.join(__dirname, 'public')));
-
 // ── Content Engine reverse proxy (Next.js on :3000 under /ce) ──
+// MUST be mounted before express.json() — otherwise the body parser drains
+// the request stream and POSTs to the proxied app hang forever.
 const { createProxyMiddleware } = require('http-proxy-middleware');
 const contentEngineProxy = createProxyMiddleware({
   target: 'http://localhost:3000',
@@ -66,6 +65,9 @@ const contentEngineProxy = createProxyMiddleware({
   pathRewrite: (path) => '/ce' + path,
 });
 app.use('/ce', contentEngineProxy);
+
+app.use(express.json({ limit: '2mb' }));
+app.use(express.static(path.join(__dirname, 'public')));
 
 // ── Admin API (auth-gated) ────────────────────────────────────
 app.use('/api/admin', require('./routes/admin'));

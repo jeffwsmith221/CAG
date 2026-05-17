@@ -34,7 +34,7 @@ export function useRun(workflowId: string) {
         esRef.current.close();
         esRef.current = null;
       }
-      const es = new EventSource(`/api/workflows/runs/${runId}/events`);
+      const es = new EventSource(`/ce/api/workflows/runs/${runId}/events`);
       esRef.current = es;
       const TERMINAL = new Set([
         "run.complete",
@@ -94,7 +94,7 @@ export function useRun(workflowId: string) {
       setError(null);
       setStarting(true);
       try {
-        const res = await fetch(`/api/workflows/${workflowId}/runs`, {
+        const res = await fetch(`/ce/api/workflows/${workflowId}/runs`, {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify(input),
@@ -119,7 +119,7 @@ export function useRun(workflowId: string) {
 
   const cancel = useCallback(async () => {
     if (!activeRun) return;
-    await fetch(`/api/workflows/runs/${activeRun.runId}`, {
+    await fetch(`/ce/api/workflows/runs/${activeRun.runId}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ action: "cancel" }),

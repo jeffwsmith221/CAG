@@ -28,7 +28,7 @@ export function AdminShell({ pendingApprovals = 0, children }: AdminShellProps) 
   const logout = async () => {
     setBusy(true);
     try {
-      await fetch("/api/admin/auth/logout", { method: "POST" });
+      await fetch("/ce/api/admin/auth/logout", { method: "POST" });
     } finally {
       router.push("/admin/login");
       router.refresh();

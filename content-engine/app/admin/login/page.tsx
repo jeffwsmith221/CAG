@@ -23,7 +23,7 @@ function LoginForm() {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch("/api/admin/auth/login", {
+      const res = await fetch("/ce/api/admin/auth/login", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ username, password }),

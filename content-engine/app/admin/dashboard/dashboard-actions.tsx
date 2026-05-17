@@ -22,7 +22,7 @@ export function DashboardActions({ workflows }: DashboardActionsProps) {
     languages: ("en" | "it")[];
   }) => {
     if (!workflowId) throw new Error("Select a workflow to run");
-    const res = await fetch(`/api/workflows/${workflowId}/runs`, {
+    const res = await fetch(`/ce/api/workflows/${workflowId}/runs`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(input),

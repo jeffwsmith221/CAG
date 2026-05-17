@@ -110,7 +110,7 @@ export function ScheduleCalendar() {
       const rangeEnd = view === "month" ? endOfMonth(anchor) : endOfWeek(anchor);
       const from = ymd(rangeStart);
       const to = ymd(rangeEnd);
-      const res = await fetch(`/api/content/schedule?from=${from}&to=${to}`);
+      const res = await fetch(`/ce/api/content/schedule?from=${from}&to=${to}`);
       const body = await res.json();
       if (!res.ok || !body.success) throw new Error(body?.error?.message || "Load failed");
       setItems(body.data as ScheduleItem[]);
@@ -158,7 +158,7 @@ export function ScheduleCalendar() {
   const reschedule = async (item: ScheduleItem, isoDateTime: string | null) => {
     setBusy(true);
     try {
-      const res = await fetch(`/api/content/items/${item.id}`, {
+      const res = await fetch(`/ce/api/content/items/${item.id}`, {
         method: "PATCH",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ scheduledFor: isoDateTime }),
@@ -179,7 +179,7 @@ export function ScheduleCalendar() {
   const approve = async (item: ScheduleItem) => {
     setBusy(true);
     try {
-      await fetch(`/api/content/items/${item.id}`, {
+      await fetch(`/ce/api/content/items/${item.id}`, {
         method: "PATCH",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ status: "approved" }),
@@ -193,7 +193,7 @@ export function ScheduleCalendar() {
   const publishNow = async (item: ScheduleItem) => {
     setBusy(true);
     try {
-      const res = await fetch(`/api/content/items/${item.id}/publish`, {
+      const res = await fetch(`/ce/api/content/items/${item.id}/publish`, {
         method: "POST",
       });
       const body = await res.json();

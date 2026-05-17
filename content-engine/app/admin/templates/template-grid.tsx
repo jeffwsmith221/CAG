@@ -39,7 +39,7 @@ export function TemplateGrid() {
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    fetch("/api/templates")
+    fetch("/ce/api/templates")
       .then((r) => r.json())
       .then((b) => {
         if (cancelled) return;

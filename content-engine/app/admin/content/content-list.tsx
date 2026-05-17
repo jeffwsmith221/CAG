@@ -78,7 +78,7 @@ export function ContentList() {
     let cancelled = false;
     setLoading(true);
     setError(null);
-    fetch(`/api/content/batches${qs ? `?${qs}` : ""}`)
+    fetch(`/ce/api/content/batches${qs ? `?${qs}` : ""}`)
       .then((r) => r.json())
       .then((body) => {
         if (cancelled) return;

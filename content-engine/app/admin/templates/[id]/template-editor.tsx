@@ -41,7 +41,7 @@ export function TemplateEditor({ templateId }: { templateId: string }) {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/templates/${apiId}`);
+      const res = await fetch(`/ce/api/templates/${apiId}`);
       const body = await res.json();
       if (!res.ok || !body?.success) throw new Error(body?.error?.message || "Failed to load");
       setDetail(body.data);
@@ -61,7 +61,7 @@ export function TemplateEditor({ templateId }: { templateId: string }) {
     setSaving(true);
     setError(null);
     try {
-      const res = await fetch(`/api/templates/${apiId}`, {
+      const res = await fetch(`/ce/api/templates/${apiId}`, {
         method: "PUT",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ html }),
@@ -81,7 +81,7 @@ export function TemplateEditor({ templateId }: { templateId: string }) {
     setRenderInfo(null);
     try {
       const t0 = Date.now();
-      const res = await fetch(`/api/templates/${apiId}/test-render`, {
+      const res = await fetch(`/ce/api/templates/${apiId}/test-render`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ html }),

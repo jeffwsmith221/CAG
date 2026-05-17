@@ -50,7 +50,7 @@ export function BatchDetail({ batch }: { batch: Batch }) {
     if (!prev) return;
     updateItem(id, { status });
     try {
-      const res = await fetch(`/api/content/items/${id}`, {
+      const res = await fetch(`/ce/api/content/items/${id}`, {
         method: "PATCH",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ status }),
@@ -68,7 +68,7 @@ export function BatchDetail({ batch }: { batch: Batch }) {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/api/content/batches/${batch.id}/bulk-approve`, { method: "POST" });
+      const res = await fetch(`/ce/api/content/batches/${batch.id}/bulk-approve`, { method: "POST" });
       const body = await res.json();
       if (!res.ok || !body?.success) throw new Error(body?.error?.message || "Bulk approve failed");
       setItems((prev) =>
@@ -183,7 +183,7 @@ function ItemCard({
     setSaving(true);
     setError(null);
     try {
-      const res = await fetch(`/api/content/items/${item.id}`, {
+      const res = await fetch(`/ce/api/content/items/${item.id}`, {
         method: "PATCH",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ copyText, hashtags, rerender }),

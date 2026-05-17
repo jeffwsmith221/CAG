@@ -21,7 +21,7 @@ export function NewWorkflowButton() {
           config: { concept: "" },
         },
       };
-      const res = await fetch("/api/workflows", {
+      const res = await fetch("/ce/api/workflows", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
