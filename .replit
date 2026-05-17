@@ -43,7 +43,7 @@ outputType = "webview"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "cd content-engine && npm run dev"
+args = "npm start"
 waitForPort = 5000
 
 [[workflows.workflow]]

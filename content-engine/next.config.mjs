@@ -1,6 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  basePath: "/ce",
   experimental: {
     instrumentationHook: true,
     // Puppeteer + Handlebars + node-cron read from the filesystem and use

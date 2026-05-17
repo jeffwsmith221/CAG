@@ -55,6 +55,18 @@ app.use(cookieParser());
 app.use(express.json({ limit: '2mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
+// ── Content Engine reverse proxy (Next.js on :3000 under /ce) ──
+const { createProxyMiddleware } = require('http-proxy-middleware');
+const contentEngineProxy = createProxyMiddleware({
+  target: 'http://localhost:3000',
+  changeOrigin: true,
+  ws: true,
+  xfwd: true,
+  logLevel: 'warn',
+  pathRewrite: (path) => '/ce' + path,
+});
+app.use('/ce', contentEngineProxy);
+
 // ── Admin API (auth-gated) ────────────────────────────────────
 app.use('/api/admin', require('./routes/admin'));
 
