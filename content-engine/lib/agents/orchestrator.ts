@@ -177,9 +177,14 @@ async function persistBatch(
   input: RunInput,
   finalContexts: BranchContext[],
 ): Promise<number> {
-  // Filter to contexts that actually produced a deliverable.
+  // Filter to contexts that actually produced a deliverable. A branch counts
+  // as deliverable if it produced any rendered asset (image / html / video).
+  // Copy is no longer mandatory — video-only chains (ImagePromptAgent →
+  // HiggsfieldImage → VideoPromptAgent → SeedanceVideo) skip CopyAgent
+  // entirely and must still persist as ContentItems so the admin review UI
+  // can show them.
   const deliverable = finalContexts.filter(
-    (c) => c.copy && (c.imagePath || c.html || c.videoPath),
+    (c) => c.imagePath || c.html || c.videoPath,
   );
   if (deliverable.length === 0) return 0;
 

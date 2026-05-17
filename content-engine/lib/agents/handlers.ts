@@ -30,6 +30,18 @@ import {
   generateContentImage,
   isHiggsfieldStubMode,
 } from "@/lib/integrations/higgsfield";
+import {
+  engineerVideoPrompt,
+  type CameraMove,
+  type MotionIntensity,
+  type SeedancePrompt,
+  type VideoStyle,
+} from "@/lib/agents/videoPromptAgent";
+import {
+  generateVideo,
+  isSeedanceStubMode,
+  type SeedanceJobUpdate,
+} from "@/lib/integrations/seedance";
 
 export type NodeType =
   | "TriggerManual"
@@ -425,13 +437,55 @@ const handleImagePromptAgent: NodeHandler = async ({ inputs, config, log }) => {
 };
 
 const handleVideoPromptAgent: NodeHandler = async ({ inputs, config, log }) => {
-  log("VideoPromptAgent not yet implemented — emitting prompt placeholder");
+  const styleCfg = asStr(config.style) as VideoStyle | "";
+  const aspectCfg = asStr(config.aspectRatio) as AspectRatio | "";
+  const motionCfg = asStr(config.motion) as MotionIntensity | "";
+  const cameraCfg = asStr(config.cameraMove) as CameraMove | "";
+  const durationCfg = Number(config.duration);
+  const intentCfg = asStr(config.intent) as
+    | "player"
+    | "marketing"
+    | "commercial"
+    | "matchday"
+    | "celebration"
+    | "";
+
   return inputs.map((inp) => {
     const out = cloneCtx(inp);
-    out.meta.videoPrompt = `${out.copy?.headline ?? out.concept} — motion ${asStr(
-      config.motion,
-      "medium",
-    )}`;
+    const platform: Platform = out.platform ?? "instagram";
+    const headline = out.copy?.headline;
+    // Prefer a HERO_IMAGE_URL produced upstream (HiggsfieldImage /
+    // PuppeteerRender) so Seedance gets a coherent start frame.
+    const heroImageUrl =
+      typeof out.variables.HERO_IMAGE_URL === "string"
+        ? (out.variables.HERO_IMAGE_URL as string)
+        : out.imagePath;
+
+    const prompt: SeedancePrompt = engineerVideoPrompt({
+      concept: out.concept,
+      platform,
+      heroImageUrl,
+      headline,
+      style: styleCfg || undefined,
+      aspectRatio: aspectCfg || undefined,
+      motion: motionCfg || undefined,
+      cameraMove: cameraCfg || undefined,
+      duration: Number.isFinite(durationCfg) && durationCfg > 0 ? durationCfg : undefined,
+      intent: intentCfg || undefined,
+    });
+    out.meta.videoPrompt = prompt;
+    out.variables = {
+      ...out.variables,
+      VIDEO_PROMPT: prompt.prompt,
+      VIDEO_ASPECT_RATIO: prompt.aspect_ratio,
+      VIDEO_DURATION: prompt.duration,
+      VIDEO_STYLE: prompt.style,
+      VIDEO_CAMERA_MOVE: prompt.cameraMove,
+      VIDEO_MOTION: prompt.motion,
+    };
+    log(
+      `VideoPromptAgent → ${prompt.aspect_ratio} ${prompt.duration}s style=${prompt.style} camera=${prompt.cameraMove}`,
+    );
     return out;
   });
 };
@@ -569,15 +623,128 @@ const handleHiggsfieldImage: NodeHandler = async ({ inputs, config, log }) => {
   return results;
 };
 
-const handleSeedanceVideo: NodeHandler = async ({ inputs, log }) => {
-  log("SeedanceVideo not yet implemented — emitting placeholder asset");
-  return inputs.map((inp) => {
-    const out = cloneCtx(inp);
-    out.videoPath = out.videoPath ?? "/placeholder/seedance-stub.mp4";
-    out.videoJobId = out.videoJobId ?? `stub-${Date.now()}`;
-    out.meta.seedance = { stubbed: true };
-    return out;
-  });
+const handleSeedanceVideo: NodeHandler = async ({ inputs, config, nodeId, log }) => {
+  const styleOverride = asStr(config.style) as VideoStyle | "";
+  const aspectOverride = asStr(config.aspectRatio) as AspectRatio | "";
+  const motionOverride = asStr(config.motion) as MotionIntensity | "";
+  const cameraOverride = asStr(config.cameraMove) as CameraMove | "";
+  const durationOverride = Number(config.duration);
+
+  // Run in parallel — each Seedance job is independent.
+  const results = await Promise.all(
+    inputs.map(async (inp) => {
+      const out = cloneCtx(inp);
+      // Prefer an upstream VideoPromptAgent prompt; otherwise engineer one on
+      // the fly so this node is usable standalone.
+      let prompt: SeedancePrompt | undefined =
+        (out.meta.videoPrompt as SeedancePrompt | undefined) ?? undefined;
+      const heroImageUrl =
+        typeof out.variables.HERO_IMAGE_URL === "string"
+          ? (out.variables.HERO_IMAGE_URL as string)
+          : out.imagePath;
+      if (!prompt || typeof prompt !== "object" || !("prompt" in prompt)) {
+        prompt = engineerVideoPrompt({
+          concept: out.copy?.headline ?? out.concept,
+          platform: out.platform ?? "instagram",
+          heroImageUrl,
+          style: (styleOverride as VideoStyle) || undefined,
+          aspectRatio: (aspectOverride as AspectRatio) || undefined,
+          motion: (motionOverride as MotionIntensity) || undefined,
+          cameraMove: (cameraOverride as CameraMove) || undefined,
+          duration:
+            Number.isFinite(durationOverride) && durationOverride > 0
+              ? durationOverride
+              : undefined,
+        });
+        out.meta.videoPrompt = prompt;
+      }
+      // Allow node-level config to override prompt-level choices. When any
+      // override actually mutates the prompt, re-engineer through the
+      // VideoPromptAgent so the seedKey + prompt body stay consistent —
+      // otherwise downstream stub-asset lookup and audit trails could
+      // surface a stale seedKey that doesn't match the effective fields.
+      const overridesChange =
+        (!!aspectOverride && aspectOverride !== prompt.aspect_ratio) ||
+        (!!styleOverride && styleOverride !== prompt.style) ||
+        (!!motionOverride && motionOverride !== prompt.motion) ||
+        (!!cameraOverride && cameraOverride !== prompt.cameraMove) ||
+        (Number.isFinite(durationOverride) && durationOverride > 0 &&
+          Math.min(10, Math.max(5, Math.round(durationOverride))) !== prompt.duration);
+      // Preserve the upstream concept + headline when re-engineering so
+      // overrides only touch the fields they explicitly target (aspect,
+      // style, motion, camera, duration). Without this we'd lose any
+      // copy-derived headline context the VideoPromptAgent already wove
+      // into the prompt body.
+      const effectivePrompt: SeedancePrompt = overridesChange
+        ? engineerVideoPrompt({
+            concept: out.concept,
+            headline: out.copy?.headline,
+            platform: out.platform ?? "instagram",
+            heroImageUrl: heroImageUrl ?? prompt.heroImageUrl,
+            style: (styleOverride as VideoStyle) || prompt.style,
+            aspectRatio: (aspectOverride as AspectRatio) || prompt.aspect_ratio,
+            motion: (motionOverride as MotionIntensity) || prompt.motion,
+            cameraMove: (cameraOverride as CameraMove) || prompt.cameraMove,
+            duration:
+              Number.isFinite(durationOverride) && durationOverride > 0
+                ? durationOverride
+                : prompt.duration,
+          })
+        : { ...prompt, heroImageUrl: heroImageUrl ?? prompt.heroImageUrl };
+      // Keep the meta.videoPrompt audit blob in sync with the effective
+      // prompt — otherwise downstream consumers see the upstream prompt
+      // even when SeedanceVideo overrides changed the actual fields used.
+      out.meta.videoPrompt = effectivePrompt;
+
+      const statusUpdates: SeedanceJobUpdate[] = [];
+      const result = await generateVideo({
+        prompt: effectivePrompt,
+        onStatus: (u) => {
+          statusUpdates.push(u);
+          log(
+            `SeedanceVideo job ${u.jobId}: ${u.status} (${Math.round(u.progress * 100)}%)`,
+            { nodeId, ...u },
+          );
+        },
+      });
+      out.videoPath = result.publicPath;
+      out.videoJobId = result.jobId;
+      out.meta.seedance = {
+        stubbed: result.stubbed,
+        jobId: result.jobId,
+        model: result.model,
+        aspectRatio: result.aspectRatio,
+        style: result.style,
+        duration: result.duration,
+        prompt: effectivePrompt.prompt,
+        negativePrompt: effectivePrompt.negative_prompt,
+        seedKey: effectivePrompt.seedKey,
+        cameraMove: effectivePrompt.cameraMove,
+        motion: effectivePrompt.motion,
+        heroImageUrl: effectivePrompt.heroImageUrl ?? null,
+        costUsd: result.costUsd,
+        durationMs: result.durationMs,
+        retries: result.retries,
+        pollCount: result.pollCount,
+        statusUpdates,
+      };
+      out.variables = {
+        ...out.variables,
+        VIDEO_URL: result.publicPath,
+        VIDEO_JOB_ID: result.jobId,
+      };
+      log(
+        `SeedanceVideo → ${result.aspectRatio}/${result.style} ${result.duration}s job=${result.jobId} ${
+          result.stubbed ? "(stub)" : ""
+        } cost=$${result.costUsd.toFixed(4)}`,
+      );
+      return out;
+    }),
+  );
+  if (isSeedanceStubMode()) {
+    log("SeedanceVideo running in stub mode — set SEEDANCE_API_KEY for live calls");
+  }
+  return results;
 };
 
 const handleEmailRender: NodeHandler = async ({ inputs, log }) => {

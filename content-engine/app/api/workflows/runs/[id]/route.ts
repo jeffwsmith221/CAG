@@ -40,16 +40,49 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
           concept: run.contentBatch.concept,
           language: run.contentBatch.language,
           status: run.contentBatch.status,
-          items: run.contentBatch.items.map((i) => ({
-            id: i.id,
-            platform: i.platform,
-            format: i.format,
-            language: i.language,
-            templateId: i.templateId,
-            imagePath: i.imagePath,
-            videoPath: i.videoPath,
-            status: i.status,
-          })),
+          items: run.contentBatch.items.map((i) => {
+            // Parse the per-item metadata blob so the admin UI / next-task
+            // review screen can show the Seedance audit trail without
+            // re-fetching. Only the parsed `seedance` slice is surfaced —
+            // the full metadata JSON stays in the DB column for callers
+            // that need a deeper dive.
+            let metadata: Record<string, unknown> | null = null;
+            try {
+              metadata = i.metadata ? JSON.parse(i.metadata) : null;
+            } catch {
+              metadata = null;
+            }
+            const seedance =
+              metadata && typeof metadata === "object"
+                ? ((metadata as { seedance?: unknown }).seedance ?? null)
+                : null;
+            return {
+              id: i.id,
+              platform: i.platform,
+              format: i.format,
+              language: i.language,
+              templateId: i.templateId,
+              imagePath: i.imagePath,
+              videoPath: i.videoPath,
+              videoJobId: i.videoJobId,
+              // Structured <video> preview descriptor. Returning fields
+              // instead of raw interpolated HTML keeps the admin UI free of
+              // XSS sinks — the client renders the <video> element using
+              // these props (src is set via an element attribute, never via
+              // dangerouslySetInnerHTML).
+              videoPreview: i.videoPath
+                ? {
+                    src: i.videoPath,
+                    controls: true,
+                    playsInline: true,
+                    muted: true,
+                    preload: "metadata" as const,
+                  }
+                : null,
+              seedance,
+              status: i.status,
+            };
+          }),
         }
       : null,
   });
