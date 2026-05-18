@@ -107,9 +107,40 @@ function loginPageHtml(error = '', redirect = '/') {
   @media (prefers-reduced-motion: reduce){
     body,body::before,body::after{animation:none}
   }
-  .card{background:rgba(0,0,0,.55);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.1);
+  .card{background:rgba(0,0,0,.55);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.08);
         border-radius:14px;padding:36px 32px;width:100%;max-width:380px;
-        position:relative;z-index:1}
+        position:relative;z-index:1;isolation:isolate;
+        /* Natural floating shadow + soft red/blue glow */
+        box-shadow:
+          0 30px 60px -20px rgba(0,0,0,.55),
+          0 18px 30px -12px rgba(0,0,0,.35),
+          0 0 60px -10px rgba(230,22,45,.25),
+          0 0 90px -20px rgba(43,84,196,.22);
+        animation:cardFloat 7s ease-in-out infinite}
+  @keyframes cardFloat{
+    0%,100%{transform:translateY(0)}
+    50%{transform:translateY(-8px)}
+  }
+  /* Slow 2px light ray that travels around the card edge.
+     The conic gradient has one bright slice; we rotate it forever and use
+     the standard mask-composite trick to clip everything except a 2px ring. */
+  .card::before{content:"";position:absolute;inset:-2px;border-radius:16px;
+        padding:2px;pointer-events:none;z-index:-1;
+        background:conic-gradient(from 0deg,
+          transparent 0deg,
+          transparent 300deg,
+          rgba(255,255,255,.15) 325deg,
+          rgba(255,255,255,.95) 348deg,
+          rgba(255,255,255,.15) 355deg,
+          transparent 360deg);
+        -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+        -webkit-mask-composite:xor;
+                mask-composite:exclude;
+        animation:rayspin 9s linear infinite}
+  @keyframes rayspin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion: reduce){
+    .card,.card::before{animation:none}
+  }
   .logo{width:84px;height:84px;margin:0 auto 18px;display:flex;align-items:center;justify-content:center;
         filter:drop-shadow(0 4px 14px rgba(0,0,0,.35))}
   .logo img{width:100%;height:100%;object-fit:contain}
