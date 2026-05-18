@@ -67,6 +67,21 @@ const contentEngineProxy = createProxyMiddleware({
 app.use('/ce', contentEngineProxy);
 
 app.use(express.json({ limit: '2mb' }));
+app.use(express.urlencoded({ extended: false, limit: '64kb' }));
+
+// ── Partner gate (public dashboard only) ──────────────────────
+// Hardcoded credentials for partners reviewing the published site.
+// /admin and /ce keep their own (stronger) auth flows.
+const viewerGate = require('./middleware/viewer-gate');
+app.get('/viewer-login', (req, res) => {
+  res.set('Content-Type', 'text/html; charset=utf-8')
+     .send(viewerGate.loginPageHtml('', req.query.redirect || '/'));
+});
+app.post('/api/viewer-login', viewerGate.loginHandler);
+app.post('/api/viewer-logout', viewerGate.logoutHandler);
+app.get('/api/viewer-logout',  viewerGate.logoutHandler);
+app.use(viewerGate.gate);
+
 app.use(express.static(path.join(__dirname, 'public')));
 
 // ── Admin API (auth-gated) ────────────────────────────────────

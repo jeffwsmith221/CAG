@@ -1,0 +1,178 @@
+// Simple partner gate for the published public dashboard.
+//
+// Sits in front of `/` and the read-only `/api/*` routes. Partners log in
+// once with one of the hardcoded credentials below; a signed cookie keeps
+// them logged in for 30 days. `/admin/*` and `/ce/*` are NOT gated by this
+// middleware — they have their own (stronger) auth flows.
+
+const crypto = require('crypto');
+
+// ── Hardcoded partner credentials ────────────────────────────
+// Update this map when you need to add / rotate access.
+const PARTNERS = {
+  'matt@dais.co':     'cagliari2026',
+  'prashant@dais.co': 'cagliari2026',
+};
+
+const COOKIE_NAME = 'cag_viewer';
+const COOKIE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+// Sign the cookie with a stable server secret so it can't be forged. Falls
+// back to a constant string in dev — fine for partner-share use.
+const SIGNING_SECRET =
+  process.env.VIEWER_COOKIE_SECRET ||
+  process.env.SESSION_SECRET ||
+  'cag-viewer-static-secret-2026';
+
+// Paths that should bypass the gate entirely.
+const ALLOWLIST = [
+  '/viewer-login',          // the login page itself
+  '/api/viewer-login',      // login POST endpoint
+  '/api/viewer-logout',     // logout POST endpoint
+  '/api/health',            // uptime probes
+  '/admin',                 // CRM has its own auth
+  '/ce',                    // content engine has its own auth
+  '/assets',                // brand logos used by the login page
+  '/favicon',
+];
+
+function sign(value) {
+  return crypto.createHmac('sha256', SIGNING_SECRET).update(value).digest('hex');
+}
+
+function makeToken(username) {
+  const exp = Date.now() + COOKIE_MAX_AGE_MS;
+  const payload = `${username}|${exp}`;
+  return `${Buffer.from(payload).toString('base64url')}.${sign(payload)}`;
+}
+
+function verifyToken(token) {
+  if (!token || typeof token !== 'string') return null;
+  const [b64, sig] = token.split('.');
+  if (!b64 || !sig) return null;
+  let payload;
+  try { payload = Buffer.from(b64, 'base64url').toString('utf8'); }
+  catch (_) { return null; }
+  const expected = sign(payload);
+  // timingSafeEqual requires equal-length buffers
+  const a = Buffer.from(sig, 'hex');
+  const b = Buffer.from(expected, 'hex');
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  const [username, expStr] = payload.split('|');
+  const exp = parseInt(expStr, 10);
+  if (!username || !Number.isFinite(exp) || Date.now() > exp) return null;
+  return { username };
+}
+
+function isAllowlisted(reqPath) {
+  return ALLOWLIST.some(p => reqPath === p || reqPath.startsWith(p + '/'));
+}
+
+function loginPageHtml(error = '', redirect = '/') {
+  const safeRedirect = String(redirect).startsWith('/') ? redirect : '/';
+  const err = error
+    ? `<div class="err">${error.replace(/</g, '&lt;')}</div>`
+    : '';
+  return `<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cagliari Calcio — Partner Access</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+       background:linear-gradient(135deg,#9b1a2b 0%,#1e3a8a 100%);min-height:100vh;
+       display:flex;align-items:center;justify-content:center;color:#fff;padding:20px}
+  .card{background:rgba(0,0,0,.55);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.1);
+        border-radius:14px;padding:36px 32px;width:100%;max-width:380px}
+  .logo{width:64px;height:64px;border-radius:50%;background:#fff;display:flex;align-items:center;
+        justify-content:center;margin:0 auto 18px;font-weight:800;color:#9b1a2b;font-size:22px;letter-spacing:.5px}
+  h1{margin:0 0 4px;font-size:18px;font-weight:600;text-align:center;letter-spacing:.3px}
+  .sub{margin:0 0 24px;font-size:12px;text-align:center;color:rgba(255,255,255,.6);text-transform:uppercase;letter-spacing:.12em}
+  label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:rgba(255,255,255,.7);margin:14px 0 6px}
+  input{width:100%;padding:11px 13px;border-radius:8px;border:1px solid rgba(255,255,255,.15);
+        background:rgba(255,255,255,.06);color:#fff;font-size:14px;font-family:inherit;outline:none;transition:border-color .15s}
+  input:focus{border-color:rgba(255,255,255,.45)}
+  button{margin-top:22px;width:100%;padding:12px;border:none;border-radius:8px;background:#fff;color:#9b1a2b;
+         font-weight:700;font-size:14px;cursor:pointer;letter-spacing:.3px}
+  button:hover{background:#f4f4f4}
+  .err{background:rgba(255,100,100,.18);border:1px solid rgba(255,100,100,.4);color:#ffd6d6;
+       padding:10px 12px;border-radius:8px;font-size:12px;margin-bottom:14px}
+  .ft{margin-top:18px;font-size:10px;text-align:center;color:rgba(255,255,255,.4);letter-spacing:.05em}
+</style></head><body>
+<form class="card" method="POST" action="/api/viewer-login" autocomplete="on">
+  <div class="logo">CC</div>
+  <h1>Cagliari Calcio</h1>
+  <p class="sub">Digital Strategy · Partner Access</p>
+  ${err}
+  <input type="hidden" name="redirect" value="${safeRedirect}">
+  <label for="u">Email</label>
+  <input id="u" name="username" type="email" required autocomplete="username" autofocus>
+  <label for="p">Password</label>
+  <input id="p" name="password" type="password" required autocomplete="current-password">
+  <button type="submit">Sign in</button>
+  <div class="ft">Powered by DAIS</div>
+</form>
+</body></html>`;
+}
+
+function gate(req, res, next) {
+  // Only gate GET/HEAD for HTML and read-only data. Skip everything else
+  // the allowlist covers (admin, content engine, health, login itself).
+  if (isAllowlisted(req.path)) return next();
+
+  const token = req.cookies?.[COOKIE_NAME];
+  const session = verifyToken(token);
+  if (session) {
+    req.viewer = session;
+    return next();
+  }
+
+  // If they're asking for an API endpoint, return 401 JSON so the SPA
+  // can react (rather than serving HTML into a fetch).
+  if (req.path.startsWith('/api/')) {
+    return res.status(401).json({ error: 'viewer_auth_required' });
+  }
+
+  // Otherwise serve the login page, preserving the original URL as redirect.
+  res.status(200)
+     .set('Content-Type', 'text/html; charset=utf-8')
+     .send(loginPageHtml('', req.originalUrl || '/'));
+}
+
+function loginHandler(req, res) {
+  const username = String(req.body?.username || '').trim().toLowerCase();
+  const password = String(req.body?.password || '');
+  const redirect = String(req.body?.redirect || '/');
+  const expected = PARTNERS[username];
+
+  // Constant-time compare on the password to avoid leaking timing info.
+  let ok = false;
+  if (expected) {
+    const a = Buffer.from(password);
+    const b = Buffer.from(expected);
+    ok = a.length === b.length && crypto.timingSafeEqual(a, b);
+  }
+
+  if (!ok) {
+    return res.status(401)
+      .set('Content-Type', 'text/html; charset=utf-8')
+      .send(loginPageHtml('Invalid email or password.', redirect));
+  }
+
+  res.cookie(COOKIE_NAME, makeToken(username), {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: req.secure || req.headers['x-forwarded-proto'] === 'https',
+    maxAge: COOKIE_MAX_AGE_MS,
+    path: '/',
+  });
+
+  const safe = redirect.startsWith('/') && !redirect.startsWith('//') ? redirect : '/';
+  res.redirect(safe);
+}
+
+function logoutHandler(req, res) {
+  res.clearCookie(COOKIE_NAME, { path: '/' });
+  res.redirect('/viewer-login');
+}
+
+module.exports = { gate, loginHandler, logoutHandler, loginPageHtml, PARTNERS };
