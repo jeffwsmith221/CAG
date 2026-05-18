@@ -83,8 +83,9 @@ function loginPageHtml(error = '', redirect = '/') {
        display:flex;align-items:center;justify-content:center;color:#fff;padding:20px}
   .card{background:rgba(0,0,0,.55);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.1);
         border-radius:14px;padding:36px 32px;width:100%;max-width:380px}
-  .logo{width:64px;height:64px;border-radius:50%;background:#fff;display:flex;align-items:center;
-        justify-content:center;margin:0 auto 18px;font-weight:800;color:#9b1a2b;font-size:22px;letter-spacing:.5px}
+  .logo{width:84px;height:84px;margin:0 auto 18px;display:flex;align-items:center;justify-content:center;
+        filter:drop-shadow(0 4px 14px rgba(0,0,0,.35))}
+  .logo img{width:100%;height:100%;object-fit:contain}
   h1{margin:0 0 4px;font-size:18px;font-weight:600;text-align:center;letter-spacing:.3px}
   .sub{margin:0 0 24px;font-size:12px;text-align:center;color:rgba(255,255,255,.6);text-transform:uppercase;letter-spacing:.12em}
   label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:rgba(255,255,255,.7);margin:14px 0 6px}
@@ -99,7 +100,7 @@ function loginPageHtml(error = '', redirect = '/') {
   .ft{margin-top:18px;font-size:10px;text-align:center;color:rgba(255,255,255,.4);letter-spacing:.05em}
 </style></head><body>
 <form class="card" method="POST" action="/api/viewer-login" autocomplete="on">
-  <div class="logo">CC</div>
+  <div class="logo"><img src="/assets/CAG-01.png" alt="Cagliari Calcio"></div>
   <h1>Cagliari Calcio</h1>
   <p class="sub">Digital Strategy · Partner Access</p>
   ${err}
