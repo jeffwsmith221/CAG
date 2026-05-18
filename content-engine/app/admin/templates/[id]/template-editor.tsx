@@ -102,10 +102,35 @@ export function TemplateEditor({ templateId }: { templateId: string }) {
   // pixel-perfect output, surfaced via the "Test render" button.
   const livePreviewSrcDoc = useMemo(() => {
     if (!detail) return "";
-    // Structural preview only: we render the raw HTML (with un-compiled
-    // {{tokens}} visible) so authors can see layout and styles. Handlebars
-    // compilation + Puppeteer pixel output are exercised via "Test render".
-    return html;
+    // Structural preview: substitute every `{{TOKEN}}` with a sensible
+    // placeholder so the iframe doesn't issue 404s for raw Handlebars tokens
+    // (e.g. `<img src="{{HERO_IMAGE_URL}}">`). Pixel-perfect output still
+    // comes from the "Test render" Puppeteer path.
+    const placeholders: Record<string, string> = {
+      CLUB_LOGO_URL: "/assets/CAG-01.png",
+      HERO_IMAGE_URL: "https://placehold.co/1080x1080/0a0a0a/ffffff/png?text=HERO",
+      SPONSOR_LOGO: "https://placehold.co/240x80/0a0a0a/ffffff/png?text=SPONSOR",
+      PLAYER_PHOTO_URL: "https://placehold.co/1080x1080/0a0a0a/ffffff/png?text=PLAYER",
+      HEADLINE: "Headline goes here",
+      SUBHEADLINE: "Subheadline goes here",
+      BODY_HTML: "<p>Body content</p>",
+      BODY_TEXT: "Body text",
+      CTA: "Find out more",
+      CTA_TEXT: "Find out more",
+      CTA_URL: "#",
+      HOOK_TEXT: "Hook text",
+      PLAYER_NAME: "Player Name",
+      PRODUCT_NAME: "Product Name",
+      PRICE: "€49,90",
+      SUBJECT: "Subject line",
+      PREHEADER: "Preheader text",
+      STATS: "—",
+      HEADLINE_CN: "标题示例",
+      HEADLINE_SIZE: "64px",
+    };
+    return html.replace(/\{\{\s*([A-Z0-9_]+)\s*\}\}/g, (full, key) =>
+      placeholders[key] ?? full,
+    );
   }, [html, detail]);
 
   if (loading) {

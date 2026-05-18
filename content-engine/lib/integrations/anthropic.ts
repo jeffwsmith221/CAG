@@ -1,4 +1,11 @@
-import Anthropic from "@anthropic-ai/sdk";
+// NOTE: This module is named `anthropic.ts` for historical reasons — it used
+// to wrap the Anthropic SDK. It now wraps OpenAI under the same exported API
+// so the rest of the content engine (copyAgent, researchAgent, translationAgent)
+// continues to work unchanged. The `AnthropicModel` type and `complete()`
+// signature are preserved; model names are remapped to OpenAI equivalents
+// inside this file only.
+
+import OpenAI from "openai";
 import { createHash } from "crypto";
 
 export type AnthropicModel =
@@ -21,13 +28,20 @@ export interface CompletionResult {
   stubbed: boolean;
 }
 
-// Per-million-token USD pricing used for cost estimation. Numbers are approximate
-// and intentionally local so the rest of the system can compute a cost figure
-// without an extra network call. Update as Anthropic pricing changes.
+// Map our internal model aliases to actual OpenAI model strings.
+// sonnet/opus → gpt-4o (top-tier reasoning), haiku → gpt-4o-mini (cheap+fast).
+const MODEL_MAP: Record<AnthropicModel, string> = {
+  "claude-sonnet-4-5": "gpt-4o",
+  "claude-opus-4": "gpt-4o",
+  "claude-haiku-4-5": "gpt-4o-mini",
+};
+
+// Per-million-token USD pricing for cost estimation. OpenAI list prices as of
+// 2025-Q2; keys are still the AnthropicModel aliases so callers don't break.
 const PRICING: Record<AnthropicModel, { input: number; output: number }> = {
-  "claude-sonnet-4-5": { input: 3, output: 15 },
-  "claude-haiku-4-5": { input: 0.8, output: 4 },
-  "claude-opus-4": { input: 15, output: 75 },
+  "claude-sonnet-4-5": { input: 2.5, output: 10 },
+  "claude-opus-4": { input: 2.5, output: 10 },
+  "claude-haiku-4-5": { input: 0.15, output: 0.6 },
 };
 
 export function estimateCostUsd(
@@ -43,29 +57,25 @@ export function estimateCostUsd(
 }
 
 function roughTokenCount(text: string): number {
-  // Anthropic's rule of thumb is ~4 chars per token for English. Italian runs a
-  // touch longer; this is only used for stub-mode logging so precision is fine.
   return Math.max(1, Math.ceil(text.length / 4));
 }
 
-let cachedClient: Anthropic | null = null;
-function getClient(): Anthropic | null {
-  if (!process.env.ANTHROPIC_API_KEY) return null;
+let cachedClient: OpenAI | null = null;
+function getClient(): OpenAI | null {
+  if (!process.env.OPENAI_API_KEY) return null;
   if (!cachedClient) {
-    cachedClient = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+    cachedClient = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
   }
   return cachedClient;
 }
 
 export function isStubMode(): boolean {
-  return !process.env.ANTHROPIC_API_KEY;
+  return !process.env.OPENAI_API_KEY;
 }
 
 /**
  * Build a deterministic stub response keyed on (systemPrompt, userPrompt, model).
- * The shape is a JSON object when the prompt asks for JSON, otherwise a
- * short prose blob. The orchestrator only needs the output to be parseable and
- * stable across calls — actual copy quality comes from the real API.
+ * Used when OPENAI_API_KEY is unset so the rest of the engine still works in dev.
  */
 function buildStub(
   systemPrompt: string,
@@ -81,7 +91,6 @@ function buildStub(
     `${systemPrompt}\n${userPrompt}`,
   );
 
-  // Try to detect language and platform from the prompt to make stubs more useful.
   const isItalian = /lingua italiana|language.*['"]?it['"]?|italian/i.test(
     `${systemPrompt}\n${userPrompt}`,
   );
@@ -91,9 +100,7 @@ function buildStub(
   const platform = (platformMatch?.[1] || "instagram").toLowerCase();
 
   if (wantsJson) {
-    const headline = isItalian
-      ? `Forza Cagliari — ${seed}`
-      : `Forza Cagliari — ${seed}`;
+    const headline = `Forza Cagliari — ${seed}`;
     const sub = isItalian
       ? "Il cuore rossoblù non si ferma mai"
       : "The Rossoblù heart never stops";
@@ -129,15 +136,14 @@ function buildStub(
     });
   }
 
-  // Plain-text stub for the translation agent.
   return isItalian
     ? `Forza Cagliari! Il cuore rossoblù vibra ancora all'Unipol Domus. (${seed})`
     : `Come on Cagliari! The Rossoblù heart beats again at Unipol Domus. (${seed})`;
 }
 
 /**
- * Run a single completion against Anthropic Claude, or against the
- * deterministic stub when `ANTHROPIC_API_KEY` is not set.
+ * Run a single completion against OpenAI, or against the deterministic stub
+ * when `OPENAI_API_KEY` is not set.
  *
  * The function never throws on missing credentials — stub mode is the
  * documented fallback so the rest of the content engine works in dev.
@@ -165,24 +171,30 @@ export async function complete(
     };
   }
 
-  const resp = await client.messages.create({
-    model,
+  const openaiModel = MODEL_MAP[model] ?? MODEL_MAP["claude-sonnet-4-5"];
+
+  // If the system prompt asks for JSON, enable structured response_format so
+  // we never get prose around the object.
+  const wantsJson = /respond.*json|return.*json|json object/i.test(systemPrompt);
+
+  const resp = await client.chat.completions.create({
+    model: openaiModel,
     max_tokens: maxTokens,
     temperature,
-    system: systemPrompt,
-    messages: [{ role: "user", content: userPrompt }],
+    ...(wantsJson ? { response_format: { type: "json_object" as const } } : {}),
+    messages: [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: userPrompt },
+    ],
   });
 
-  const text = resp.content
-    .map((block) => (block.type === "text" ? block.text : ""))
-    .join("")
-    .trim();
+  const text = (resp.choices[0]?.message?.content ?? "").trim();
 
   return {
     text,
     model,
-    inputTokens: resp.usage?.input_tokens ?? 0,
-    outputTokens: resp.usage?.output_tokens ?? 0,
+    inputTokens: resp.usage?.prompt_tokens ?? 0,
+    outputTokens: resp.usage?.completion_tokens ?? 0,
     durationMs: Date.now() - start,
     stubbed: false,
   };

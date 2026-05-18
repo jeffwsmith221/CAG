@@ -9,7 +9,7 @@
     "db:deploy": "DATABASE_URL=\"file:$PWD/prisma/cagliari-content.db\" prisma migrate deploy",
     "lint": "next lint",
     "db:migrate": "prisma migrate dev",
-    "db:seed": "tsx prisma/seed.ts",
+    "db:seed": "DATABASE_URL=\"file:$PWD/prisma/cagliari-content.db\" tsx prisma/seed.ts",
     "db:studio": "prisma studio",
     "render:smoke": "tsx scripts/render-smoke.ts"
   },
@@ -30,6 +30,7 @@
     "lucide-react": "^0.460.0",
     "next": "14.2.18",
     "node-cron": "^3.0.3",
+    "openai": "^6.38.0",
     "puppeteer": "^24.43.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
