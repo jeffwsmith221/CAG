@@ -146,7 +146,11 @@ function loginPageHtml(error = '', redirect = '/') {
   button:hover{background:#f4f4f4}
   .err{background:rgba(255,100,100,.18);border:1px solid rgba(255,100,100,.4);color:#ffd6d6;
        padding:10px 12px;border-radius:8px;font-size:12px;margin-bottom:14px}
-  .ft{margin-top:18px;font-size:10px;text-align:center;color:rgba(255,255,255,.4);letter-spacing:.05em}
+  .ft{margin-top:18px;font-size:10px;text-align:center;color:rgba(255,255,255,.5);letter-spacing:.05em;
+       display:flex;align-items:center;justify-content:center;gap:6px}
+  .ft-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;
+          box-shadow:0 0 6px rgba(34,197,94,.7);animation:ftBlink 2.4s ease-in-out infinite}
+  @keyframes ftBlink{0%,100%{opacity:1;box-shadow:0 0 6px rgba(34,197,94,.75)}50%{opacity:.25;box-shadow:0 0 2px rgba(34,197,94,.3)}}
 </style></head><body>
 <form class="card" method="POST" action="/api/viewer-login" autocomplete="on">
   <svg class="ray-svg" aria-hidden="true"><path class="ray-path" pathLength="100"></path></svg>
@@ -160,7 +164,7 @@ function loginPageHtml(error = '', redirect = '/') {
   <label for="p">Password</label>
   <input id="p" name="password" type="password" required autocomplete="current-password">
   <button type="submit">Sign in</button>
-  <div class="ft">Powered by DAIS</div>
+  <div class="ft"><span class="ft-dot"></span>Powered by DAIS</div>
 </form>
 <script>
 (function(){
