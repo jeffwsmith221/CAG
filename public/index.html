@@ -2074,19 +2074,26 @@ function renderCreator(){
       <div class="kpi3-hdr"><span class="kpi3-label">${P==='all'?'All Programs':PLATFORM_DATA[P]?.label+' Programs'}</span><span style="font-size:9px;color:${cfg.accent};font-weight:700">${cfg.colLabel}</span></div>
       <div style="padding:12px 14px"><div style="font-size:22px;font-weight:700;color:var(--tx)">${fmt(displayVal)}</div><div style="font-size:10px;color:var(--t3);margin-top:3px">Annual total</div></div>
     </div>`;
-  document.getElementById('cr-rows').innerHTML = progs.map(p=>{
-    const val = MODE==='base' ? p.base_yr : MODE==='curr' ? p.ytd : p.str_yr;
-    const mo  = MODE==='base' ? p.base_mo : 0;
-    return `<tr>
+  const hi = (m) => MODE===m ? `font-weight:700` : '';
+  document.getElementById('cr-rows').innerHTML = progs.map(p=>`
+    <tr>
       <td style="text-transform:capitalize">${p.platform}</td>
       <td>${p.program}</td>
       <td style="font-size:10px;color:var(--t3)">${p.rate}</td>
-      ${MODE==='base'?`<td class="blc">${fmt(mo)}</td>`:'<td>—</td>'}
-      <td style="color:${cfg.accent};font-weight:600">${fmt(val)}</td>
-      <td class="gnc">€0</td>
+      <td class="blc" style="${hi('base')}">${fmt(p.base_mo)}</td>
+      <td class="blc" style="${hi('base')}">${fmt(p.base_yr)}</td>
+      <td class="gnc" style="${hi('curr')}">${fmt(p.ytd||0)}</td>
+      <td class="orc" style="${hi('str')}">${fmt(p.str_yr)}</td>
       <td><span class="tag tr">${t('tag.unclaimed')}</span></td>
-    </tr>`;}).join('') +
-    `<tr style="background:rgba(0,0,0,.03)"><td><strong>TOTAL</strong></td><td></td><td></td><td></td><td style="font-weight:700;color:${cfg.accent}">${fmt(displayVal)}</td><td class="gnc">€0</td><td><span class="tag tg">${t('tag.activate')}</span></td></tr>`;
+    </tr>`).join('') +
+    `<tr style="background:rgba(0,0,0,.03)">
+      <td><strong>TOTAL</strong></td><td></td><td></td>
+      <td class="blc" style="${hi('base')}"><strong>${fmt(Math.round(progs.reduce((a,p)=>a+(p.base_mo||0),0)))}</strong></td>
+      <td class="blc" style="${hi('base')}"><strong>${fmt(progs.reduce((a,p)=>a+(p.base_yr||0),0))}</strong></td>
+      <td class="gnc" style="${hi('curr')}"><strong>${fmt(progs.reduce((a,p)=>a+(p.ytd||0),0))}</strong></td>
+      <td class="orc" style="${hi('str')}"><strong>${fmt(progs.reduce((a,p)=>a+(p.str_yr||0),0))}</strong></td>
+      <td><span class="tag tg">${t('tag.activate')}</span></td>
+    </tr>`;
 }
 
 // Commerce: mode-driven drop values
@@ -2110,14 +2117,24 @@ function renderCommerce(){
         <div class="kpi3-col"><div class="kpi3-col-label cl-str">Target</div><div class="kpi3-val">14</div></div>
       </div>
     </div>`;
+  const hi = (m) => MODE===m ? `font-weight:700` : '';
+  const totBase = drops.reduce((a,d)=>a+(d.base||0),0);
+  const totYtd  = drops.reduce((a,d)=>a+(d.ytd ||0),0);
+  const totStr  = drops.reduce((a,d)=>a+(d.str ||0),0);
   document.getElementById('co-rows').innerHTML = drops.map(d=>`
     <tr>
       <td>${d.n}</td><td>${d.name}</td><td>${d.month}</td>
       <td style="font-size:10px;color:var(--t3)">${d.plat==='all'?'All platforms':d.plat}</td>
-      <td style="color:${cfg.accent};font-weight:600">${fmt(getDropVal(d))}</td>
-      <td class="gnc">${MODE==='curr'?'—':''}</td>
+      <td class="blc" style="${hi('base')}">${fmt(d.base)}</td>
+      <td class="gnc" style="${hi('curr')}">${d.ytd?fmt(d.ytd):'—'}</td>
+      <td class="orc" style="${hi('str')}">${fmt(d.str)}</td>
     </tr>`).join('') +
-    `<tr style="background:rgba(0,0,0,.03)"><td colspan="4"><strong>TOTAL</strong></td><td style="font-weight:700;color:${cfg.accent}">${fmt(tot)}</td><td></td></tr>`;
+    `<tr style="background:rgba(0,0,0,.03)">
+      <td colspan="4"><strong>TOTAL</strong></td>
+      <td class="blc" style="${hi('base')}"><strong>${fmt(totBase)}</strong></td>
+      <td class="gnc" style="${hi('curr')}"><strong>${totYtd?fmt(totYtd):'—'}</strong></td>
+      <td class="orc" style="${hi('str')}"><strong>${fmt(totStr)}</strong></td>
+    </tr>`;
 }
 
 // Sponsorships: mode-driven deal values
@@ -2133,15 +2150,27 @@ function renderSponsors(){
       <div class="kpi3-hdr"><span class="kpi3-label">Sponsorship Revenue Y1</span><span style="font-size:9px;color:${cfg.accent};font-weight:700">${cfg.colLabel}</span></div>
       <div style="padding:12px 14px"><div style="font-size:22px;font-weight:700;color:var(--tx)">${fmt(tot)}</div></div>
     </div>`;
+  const hi = (m) => MODE===m ? `font-weight:700` : '';
+  const totBase = deals.reduce((a,d)=>a+(d.base||0),0);
+  const totYtd  = deals.reduce((a,d)=>a+(d.ytd ||0),0);
+  const totStr  = deals.reduce((a,d)=>a+(d.str ||0),0);
+  const totY2   = deals.reduce((a,d)=>a+(d.y2  ||0),0);
   document.getElementById('sp-rows').innerHTML = deals.map(d=>`
     <tr>
       <td>${d.name}</td>
       <td style="font-size:10px;color:var(--t3)">${P==='all'?d.platforms.join(', '):PLATFORM_DATA[P].label}</td>
-      <td style="color:${cfg.accent};font-weight:600">${fmt(getDealVal(d))}</td>
-      <td class="gnc">€0</td>
-      ${MODE==='base'?`<td class="y2c">${fmt(d.y2)}</td>`:''}
+      <td class="blc" style="${hi('base')}">${fmt(d.base)}</td>
+      <td class="gnc" style="${hi('curr')}">${d.ytd?fmt(d.ytd):'€0'}</td>
+      <td class="orc" style="${hi('str')}">${fmt(d.str)}</td>
+      <td class="y2c">${fmt(d.y2)}</td>
     </tr>`).join('') +
-    `<tr style="background:rgba(0,0,0,.03)"><td><strong>TOTAL</strong></td><td></td><td style="font-weight:700;color:${cfg.accent}">${fmt(tot)}</td><td class="gnc">€0</td>${MODE==='base'?'<td></td>':''}</tr>`;
+    `<tr style="background:rgba(0,0,0,.03)">
+      <td><strong>TOTAL</strong></td><td></td>
+      <td class="blc" style="${hi('base')}"><strong>${fmt(totBase)}</strong></td>
+      <td class="gnc" style="${hi('curr')}"><strong>${totYtd?fmt(totYtd):'€0'}</strong></td>
+      <td class="orc" style="${hi('str')}"><strong>${fmt(totStr)}</strong></td>
+      <td class="y2c"><strong>${fmt(totY2)}</strong></td>
+    </tr>`;
 }
 
 // ═══════════════════════ INIT ═══════════════════════
