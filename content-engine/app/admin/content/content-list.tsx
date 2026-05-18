@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useLocale } from "@/lib/i18n/useLocale";
+import { assetUrl } from "@/lib/asset-url";
 
 interface BatchSummary {
   id: string;
@@ -127,7 +128,7 @@ export function ContentList() {
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
                           key={i}
-                          src={t.imagePath}
+                          src={assetUrl(t.imagePath)}
                           alt=""
                           className="aspect-square w-full object-cover"
                         />

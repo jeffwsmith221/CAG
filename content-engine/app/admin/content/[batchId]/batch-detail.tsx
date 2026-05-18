@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { assetUrl } from "@/lib/asset-url";
 
 interface Item {
   id: string;
@@ -211,11 +212,11 @@ function ItemCard({
       <div className="relative bg-black/40">
         {item.videoPath ? (
           // eslint-disable-next-line jsx-a11y/media-has-caption
-          <video src={item.videoPath} controls className="w-full" />
+          <video src={assetUrl(item.videoPath)} controls className="w-full" />
         ) : item.imagePath ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={`${item.imagePath}?t=${encodeURIComponent(item.copyText.length)}`}
+            src={`${assetUrl(item.imagePath)}?t=${encodeURIComponent(item.copyText.length)}`}
             alt={item.platform}
             className="block w-full"
           />
