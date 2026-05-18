@@ -121,25 +121,16 @@ function loginPageHtml(error = '', redirect = '/') {
     0%,100%{transform:translateY(0)}
     50%{transform:translateY(-8px)}
   }
-  /* Slow 2px light ray that travels around the card edge.
-     The conic gradient has one bright slice; we rotate it forever and use
-     the standard mask-composite trick to clip everything except a 2px ring. */
-  .card::before{content:"";position:absolute;inset:-2px;border-radius:16px;
-        padding:2px;pointer-events:none;z-index:-1;
-        background:conic-gradient(from 0deg,
-          transparent 0deg,
-          transparent 300deg,
-          rgba(255,255,255,.15) 325deg,
-          rgba(255,255,255,.95) 348deg,
-          rgba(255,255,255,.15) 355deg,
-          transparent 360deg);
-        -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
-        -webkit-mask-composite:xor;
-                mask-composite:exclude;
-        animation:rayspin 9s linear infinite}
-  @keyframes rayspin{to{transform:rotate(360deg)}}
+  /* Light ray that races around the perimeter. An SVG stroke traces the
+     rounded-rectangle border at the card's exact size; stroke-dasharray
+     leaves a short bright dash that moves via dashoffset animation. */
+  .ray-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+  .ray-path{fill:none;stroke:rgba(255,255,255,.95);stroke-width:2;stroke-linecap:round;
+        stroke-dasharray:7 93;animation:race 4.5s linear infinite;
+        filter:drop-shadow(0 0 6px rgba(255,255,255,.85)) drop-shadow(0 0 12px rgba(255,255,255,.4))}
+  @keyframes race{to{stroke-dashoffset:-100}}
   @media (prefers-reduced-motion: reduce){
-    .card,.card::before{animation:none}
+    .card,.ray-path{animation:none}
   }
   .logo{width:84px;height:84px;margin:0 auto 18px;display:flex;align-items:center;justify-content:center;
         filter:drop-shadow(0 4px 14px rgba(0,0,0,.35))}
@@ -158,6 +149,7 @@ function loginPageHtml(error = '', redirect = '/') {
   .ft{margin-top:18px;font-size:10px;text-align:center;color:rgba(255,255,255,.4);letter-spacing:.05em}
 </style></head><body>
 <form class="card" method="POST" action="/api/viewer-login" autocomplete="on">
+  <svg class="ray-svg" aria-hidden="true"><path class="ray-path" pathLength="100"></path></svg>
   <div class="logo"><img src="/assets/CAG-01.png" alt="Cagliari Calcio"></div>
   <h1>Cagliari Calcio</h1>
   <p class="sub">Digital Strategy · Partner Access</p>
@@ -170,6 +162,30 @@ function loginPageHtml(error = '', redirect = '/') {
   <button type="submit">Sign in</button>
   <div class="ft">Powered by DAIS</div>
 </form>
+<script>
+(function(){
+  var card=document.querySelector('.card');
+  var svg=document.querySelector('.ray-svg');
+  var path=document.querySelector('.ray-path');
+  function update(){
+    var w=card.offsetWidth, h=card.offsetHeight, r=14;
+    svg.setAttribute('viewBox','0 0 '+w+' '+h);
+    path.setAttribute('d',
+      'M '+r+' 0 H '+(w-r)+
+      ' A '+r+' '+r+' 0 0 1 '+w+' '+r+
+      ' V '+(h-r)+
+      ' A '+r+' '+r+' 0 0 1 '+(w-r)+' '+h+
+      ' H '+r+
+      ' A '+r+' '+r+' 0 0 1 0 '+(h-r)+
+      ' V '+r+
+      ' A '+r+' '+r+' 0 0 1 '+r+' 0 Z');
+  }
+  update();
+  window.addEventListener('resize',update);
+  // The card has a floating Y-translate animation; size doesn't change, so
+  // one update on load (plus resize) is enough.
+})();
+</script>
 </body></html>`;
 }
 
