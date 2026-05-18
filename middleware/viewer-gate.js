@@ -79,10 +79,37 @@ function loginPageHtml(error = '', redirect = '/') {
 <style>
   *{box-sizing:border-box}
   body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-       background:linear-gradient(135deg,#9b1a2b 0%,#1e3a8a 100%);min-height:100vh;
-       display:flex;align-items:center;justify-content:center;color:#fff;padding:20px}
+       min-height:100vh;display:flex;align-items:center;justify-content:center;
+       color:#fff;padding:20px;position:relative;overflow:hidden;
+       background:linear-gradient(135deg,#7a0f1f 0%,#9b1a2b 35%,#1e3a8a 100%);
+       background-size:220% 220%;animation:bgShift 22s ease-in-out infinite}
+  @keyframes bgShift{
+    0%{background-position:0% 50%}
+    50%{background-position:100% 50%}
+    100%{background-position:0% 50%}
+  }
+  /* Two soft glowing orbs that drift behind the card — adds depth and motion
+     without distracting from the form. Respects prefers-reduced-motion below. */
+  body::before,body::after{content:"";position:absolute;border-radius:50%;
+       filter:blur(80px);opacity:.45;pointer-events:none;z-index:0}
+  body::before{width:420px;height:420px;background:#e6162d;top:-120px;left:-120px;
+       animation:orb1 14s ease-in-out infinite}
+  body::after{width:480px;height:480px;background:#2b54c4;bottom:-160px;right:-160px;
+       animation:orb2 18s ease-in-out infinite}
+  @keyframes orb1{
+    0%,100%{transform:translate(0,0) scale(1);opacity:.45}
+    50%{transform:translate(60px,40px) scale(1.15);opacity:.65}
+  }
+  @keyframes orb2{
+    0%,100%{transform:translate(0,0) scale(1);opacity:.4}
+    50%{transform:translate(-50px,-30px) scale(1.1);opacity:.6}
+  }
+  @media (prefers-reduced-motion: reduce){
+    body,body::before,body::after{animation:none}
+  }
   .card{background:rgba(0,0,0,.55);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.1);
-        border-radius:14px;padding:36px 32px;width:100%;max-width:380px}
+        border-radius:14px;padding:36px 32px;width:100%;max-width:380px;
+        position:relative;z-index:1}
   .logo{width:84px;height:84px;margin:0 auto 18px;display:flex;align-items:center;justify-content:center;
         filter:drop-shadow(0 4px 14px rgba(0,0,0,.35))}
   .logo img{width:100%;height:100%;object-fit:contain}
