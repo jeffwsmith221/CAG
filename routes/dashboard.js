@@ -236,7 +236,35 @@ router.get('/bootstrap', (_req, res) => {
     active: !!e.active,
     photo: e.photo, avatarBg: e.avatar_bg, initials: e.initials,
     platFollowers: folByEnt[e.id] || {},
+    // FotMob-sourced bio (null if integration not yet synced)
+    fotmobId: e.fotmob_id || null,
+    dob: e.dob || null,
+    age: e.age || null,
+    nationalityCode: e.nationality_code || null,
+    nationalityName: e.nationality_name || null,
+    heightCm: e.height_cm || null,
+    shirtNumber: e.shirt_number || null,
+    positionsDesc: e.positions_desc || null,
+    marketValueEur: e.market_value_eur || null,
+    fotmobSyncedAt: e.fotmob_last_synced || null,
   }));
+
+  // Per-entity FotMob stats + non-numeric facts (only if migration has run).
+  const statRows = safe('SELECT * FROM entity_stats');
+  const factRows = safe('SELECT * FROM entity_facts');
+  const fotmobStats = {};
+  statRows.forEach(r => {
+    (fotmobStats[r.entity_id] = fotmobStats[r.entity_id] || []).push({
+      key: r.stat_key, label: r.stat_label, value: r.stat_value,
+      format: r.stat_format, rank: r.rank_in_league,
+    });
+  });
+  const fotmobFacts = {};
+  factRows.forEach(r => {
+    (fotmobFacts[r.entity_id] = fotmobFacts[r.entity_id] || []).push({
+      key: r.fact_key, label: r.fact_label, value: r.fact_value,
+    });
+  });
 
   const profRows = safe('SELECT * FROM entity_profiles');
   const profiles = {};
@@ -267,6 +295,8 @@ router.get('/bootstrap', (_req, res) => {
     })),
     entities,
     profiles,
+    fotmobStats,
+    fotmobFacts,
     posts: safe('SELECT * FROM content_posts ORDER BY sort_order'),
     benchmarks: safe('SELECT * FROM content_benchmarks ORDER BY sort_order').map(r => ({
       type: r.type, plat: r.plat, base: r.base, curr: r.curr, str: r.str, rev: r.rev,

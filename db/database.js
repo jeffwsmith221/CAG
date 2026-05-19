@@ -377,4 +377,9 @@ if (!seeded || process.env.FORCE_RESEED === '1') {
   console.log('✓ Database already seeded — preserving live edits');
 }
 
+// FotMob integration schema — additive columns on dashboard_entities + the
+// entity_stats / entity_facts tables. Idempotent; safe on every boot.
+try { require('../lib/fotmob-sync').ensureSchema(db); }
+catch (e) { console.warn('⚠ fotmob ensureSchema failed:', e.message); }
+
 module.exports = db;

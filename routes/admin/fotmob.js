@@ -6,9 +6,51 @@
 // existing requireAuth middleware mounted in routes/admin/index.js.
 const express = require('express');
 const router  = express.Router();
-const { requireAuth } = require('../../lib/auth');
+const { requireAuth, requireRole } = require('../../lib/auth');
+const db = require('../../db/database');
+const { syncCagliari } = require('../../lib/fotmob-sync');
 
 router.use(requireAuth);
+
+// POST /api/admin/fotmob/sync — Pull live Cagliari data from FotMob and write
+// it into dashboard_entities / entity_stats / entity_facts. Returns a summary
+// the admin UI can render (matched count, unmatched names, stat rows written).
+// Restricted to editor+ since it mutates dashboard data; single-flight guarded
+// inside syncCagliari to prevent concurrent runs hammering FotMob.
+router.post('/sync', requireRole('editor'), async (_req, res) => {
+  try {
+    const result = await syncCagliari(db);
+    res.json(result);
+  } catch (e) {
+    if (e.code === 'sync_in_progress') {
+      return res.status(409).json({ ok: false, error: 'sync_in_progress',
+        message: 'A FotMob sync is already running. Try again in a moment.' });
+    }
+    res.status(500).json({ ok: false, error: e.message });
+  }
+});
+
+// GET /api/admin/fotmob/sync-status — last-synced timestamp + counts so the UI
+// can show how fresh the integration data is.
+router.get('/sync-status', (_req, res) => {
+  try {
+    const lastSyncRow = db.prepare(
+      `SELECT MAX(fotmob_last_synced) AS last_synced,
+              SUM(CASE WHEN fotmob_id IS NOT NULL THEN 1 ELSE 0 END) AS matched
+         FROM dashboard_entities`
+    ).get();
+    const statCount = db.prepare(`SELECT COUNT(*) AS n FROM entity_stats`).get()?.n || 0;
+    const factCount = db.prepare(`SELECT COUNT(*) AS n FROM entity_facts`).get()?.n || 0;
+    res.json({
+      last_synced:  lastSyncRow?.last_synced || null,
+      matched:      lastSyncRow?.matched     || 0,
+      stat_rows:    statCount,
+      fact_rows:    factCount,
+    });
+  } catch (e) {
+    res.json({ last_synced: null, matched: 0, stat_rows: 0, fact_rows: 0, error: e.message });
+  }
+});
 
 // Preset endpoint builders. Keys are the short names the UI sends.
 // Confirmed against fotmob.com as of May 2026 — all live endpoints sit under

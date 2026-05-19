@@ -617,6 +617,8 @@ let SPONSOR_DEALS = [];
 // photo: URL to player photo, or null for styled avatar
 // avatarBg: gradient for placeholder when no photo
 let ENTITIES = [];
+let FOTMOB_STATS = {};
+let FOTMOB_FACTS = {};
 
 // ═══════════════════════ CONTENT POSTS ═══════════════════════
 let POSTS = [];
@@ -1099,28 +1101,51 @@ function showDTab(tab){
 function openDrill(idx){
   const e=ENTITIES[idx];
   const p=getProfile(e.id);
+  const fmStats=(FOTMOB_STATS&&FOTMOB_STATS[e.id])||[];
+  const fmFacts=(FOTMOB_FACTS&&FOTMOB_FACTS[e.id])||[];
+  const fmFactBy=Object.fromEntries(fmFacts.map(f=>[f.key,f.value]));
 
   // Hero — photo or avatar
   document.getElementById('dd-avatar').innerHTML = renderAvatar(e, 'drill');
   document.getElementById('dd-type').textContent=e.type.toUpperCase()+' · '+e.pos;
   document.getElementById('dd-name').textContent=e.name;
-  document.getElementById('dd-mv').textContent=p?.mv||'—';
-  document.getElementById('dd-mv-label').textContent=e.type==='player'?'Market value (Transfermarkt)':e.type==='coach'?'Contract value':'—';
+
+  // Market value — prefer FotMob's live transfermarkt value (in EUR) for players
+  const fmMV = e.marketValueEur ? '€'+(e.marketValueEur>=1e6?(e.marketValueEur/1e6).toFixed(1)+'M':Math.round(e.marketValueEur/1e3)+'K') : null;
+  document.getElementById('dd-mv').textContent=fmMV||p?.mv||'—';
+  document.getElementById('dd-mv-label').textContent=e.type==='player'?(fmMV?'Market value (FotMob)':'Market value (Transfermarkt)'):e.type==='coach'?'Contract value':'—';
   document.getElementById('dd-contract').textContent=p?.contract||'—';
 
-  // Tags
-  const tagColors={player:'var(--bl)',coach:'var(--go)',club:'var(--red)'};
+  // Tags — now includes shirt#, nationality, age from FotMob bio
   document.getElementById('dd-tags').innerHTML=`
     <span class="tag ${e.type==='player'?'tb':e.type==='coach'?'to':'tr'}">${e.type}</span>
     ${e.type==='player'?`<span class="tag tp">Tier ${e.tier}</span>`:''}
     ${e.active?'<span class="tag tg">Active</span>':'<span class="tag tr">Inactive</span>'}
+    ${e.shirtNumber?`<span class="tag" style="background:rgba(255,255,255,.08);color:var(--tx)">#${e.shirtNumber}</span>`:''}
+    ${e.nationalityCode?`<span class="tag" style="background:rgba(255,255,255,.06);color:var(--t2)">${e.nationalityCode}</span>`:''}
     ${e.ig>0?`<span class="tag" style="background:rgba(155,127,255,.12);color:var(--pu)">${fmtN(e.ig)} IG followers</span>`:''}
   `;
 
-  // Meta line
+  // Meta line — DOB · age · height · positions (FotMob), or club facts for the club entity
   let metaParts=[];
-  if(e.type==='player') metaParts.push(`#${idx} · ${e.pos}`);
-  if(e.type==='coach') metaParts.push('Head Coach · Cagliari Calcio · Since Jun 2025');
+  if(e.type==='player'){
+    if(e.positionsDesc) metaParts.push(e.positionsDesc);
+    else metaParts.push(e.pos);
+    if(e.age) metaParts.push(`${e.age} yrs`);
+    if(e.dob) metaParts.push(`b. ${e.dob}`);
+    if(e.heightCm) metaParts.push(`${e.heightCm} cm`);
+    if(e.nationalityName) metaParts.push(e.nationalityName);
+  } else if(e.type==='coach'){
+    metaParts.push('Head Coach · Cagliari Calcio · Since Jun 2025');
+    if(e.age) metaParts.push(`${e.age} yrs`);
+    if(e.dob) metaParts.push(`b. ${e.dob}`);
+    if(e.nationalityName) metaParts.push(e.nationalityName);
+  } else if(e.type==='club'){
+    if(fmFactBy.stadium_name) metaParts.push(fmFactBy.stadium_name);
+    if(fmFactBy.stadium_capacity) metaParts.push(`Capacity ${fmFactBy.stadium_capacity}`);
+    if(fmFactBy.latest_season) metaParts.push(`Serie A · ${fmFactBy.latest_season}`);
+    if(fmFactBy.form_recent) metaParts.push(`Form ${fmFactBy.form_recent}`);
+  }
   document.getElementById('dd-meta').textContent=metaParts.join(' · ');
 
   // Bio
@@ -1133,23 +1158,76 @@ function openDrill(idx){
   document.getElementById('dsec-stats').classList.add('active');
 
   // ── STATS TAB
-  const stats=p?.stats||[
-    {v:fmtN(e.ig),l:'IG Followers'},{v:fmtN(e.target),l:'Baseline target'},{v:fmtN(e.stretch),l:'Stretch target'},
-    {v:fmt(e.rev_y1),l:'Club IP rev Y1'}
-  ];
+  // Headline cards: pull from FotMob first, fall back to profile, then to defaults.
+  const fmtStat=(v,f)=>{
+    if(v==null) return '—';
+    if(f==='fraction') return (Math.round(v*100)/100).toFixed(2);
+    if(Math.abs(v)>=1000) return fmtN(v);
+    return (Math.round(v*100)/100).toString();
+  };
+  const fmStatBy=Object.fromEntries(fmStats.map(s=>[s.key,s]));
+  const headlineKeys=e.type==='player'
+    ? ['rating','goals','goal_assist','expected_goals','expected_assists','mins_played']
+    : e.type==='coach'? [] : [];
+  const fmHeadline=headlineKeys.map(k=>fmStatBy[k]).filter(Boolean);
+  let stats;
+  if(fmHeadline.length){
+    stats=fmHeadline.map(s=>({v:fmtStat(s.value,s.format),l:s.label,sub:s.rank?`#${s.rank} in Serie A`:null}));
+  } else if(e.type==='club' && fmFacts.length){
+    stats=[
+      fmFactBy.form_recent && {v:fmFactBy.form_recent,l:'Recent form'},
+      fmFactBy.next_opponent && {v:fmFactBy.next_opponent,l:'Next match'},
+      fmFactBy.last_opponent && {v:`${fmFactBy.last_opponent} ${fmFactBy.last_result||''}`.trim(),l:'Last match'},
+      fmFactBy.stadium_capacity && {v:fmtN(+fmFactBy.stadium_capacity),l:'Stadium capacity'},
+    ].filter(Boolean);
+  } else {
+    stats=p?.stats||[
+      {v:fmtN(e.ig),l:'IG Followers'},{v:fmtN(e.target),l:'Baseline target'},
+      {v:fmtN(e.stretch),l:'Stretch target'},{v:fmt(e.rev_y1),l:'Club IP rev Y1'}
+    ];
+  }
   document.getElementById('dd-stats').innerHTML=stats.map(s=>`
     <div class="stat-box"><div class="stat-val">${s.v}</div><div class="stat-lbl">${s.l}</div>${s.sub?`<div class="stat-sub">${s.sub}</div>`:''}</div>`).join('');
 
-  // Performance bars
-  const perf=p?.perf||[
-    {l:'Social reach',v:Math.min(99,Math.round(e.ig/50000)),c:'var(--pu)'},
-    {l:'IP revenue',v:Math.min(99,Math.round(e.rev_y1/3000)),c:'var(--gn)'},
-  ];
-  document.getElementById('dd-perf-bars').innerHTML=perf.map(pb=>`
-    <div class="perf-bar-wrap">
-      <div class="perf-bar-label"><span>${pb.l}</span><span style="color:${pb.c};font-weight:600">${pb.v}/100</span></div>
-      <div class="perf-bar-track"><div class="perf-bar-fill" style="width:${pb.v}%;background:${pb.c}"></div></div>
-    </div>`).join('');
+  // Performance bars — FotMob deep stats card. Replaces the "Performance ratings"
+  // section with a full grid when FotMob data is present.
+  const perfBars=document.getElementById('dd-perf-bars');
+  const perfSb=perfBars.closest('.sb');
+  if(fmStats.length && (e.type==='player' || e.type==='coach')){
+    if(perfSb){
+      perfSb.querySelector('.st').innerHTML = `FotMob deep stats <span style="font-size:9px;font-weight:500;color:var(--t3);margin-left:6px">Serie A 2025/26 · league rank in brackets</span>`;
+    }
+    perfBars.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;">
+      ${fmStats.filter(s=>!['yellow_card','red_card','penalty_taken'].includes(s.key) || s.value>0)
+        .sort((a,b)=>(a.rank||999)-(b.rank||999))
+        .map(s=>`<div style="background:var(--n4);border:1px solid var(--bd);border-radius:8px;padding:9px 11px">
+          <div style="font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px">${s.label}</div>
+          <div style="display:flex;align-items:baseline;gap:6px">
+            <div style="font-size:17px;font-weight:700;color:var(--tx)">${fmtStat(s.value,s.format)}</div>
+            ${s.rank?`<div style="font-size:10px;color:${s.rank<=5?'var(--gn)':s.rank<=20?'var(--go)':'var(--t3)'}">#${s.rank}</div>`:''}
+          </div>
+        </div>`).join('')}
+    </div>`;
+  } else if(e.type==='club' && fmFacts.length){
+    if(perfSb) perfSb.querySelector('.st').textContent = 'Club facts (FotMob)';
+    perfBars.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;">
+      ${fmFacts.filter(f=>f.key!=='fotmob_last_synced').map(f=>`
+        <div style="background:var(--n4);border:1px solid var(--bd);border-radius:8px;padding:9px 11px">
+          <div style="font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px">${f.label||f.key}</div>
+          <div style="font-size:13px;font-weight:600;color:var(--tx);word-break:break-word">${f.value}</div>
+        </div>`).join('')}
+    </div>`;
+  } else {
+    const perf=p?.perf||[
+      {l:'Social reach',v:Math.min(99,Math.round(e.ig/50000)),c:'var(--pu)'},
+      {l:'IP revenue',v:Math.min(99,Math.round(e.rev_y1/3000)),c:'var(--gn)'},
+    ];
+    perfBars.innerHTML=perf.map(pb=>`
+      <div class="perf-bar-wrap">
+        <div class="perf-bar-label"><span>${pb.l}</span><span style="color:${pb.c};font-weight:600">${pb.v}/100</span></div>
+        <div class="perf-bar-track"><div class="perf-bar-fill" style="width:${pb.v}%;background:${pb.c}"></div></div>
+      </div>`).join('');
+  }
 
   // Platform table
   const platRows=['instagram','tiktok','youtube','facebook','x','weibo','douyin'].map(plat=>{
@@ -2194,6 +2272,8 @@ document.addEventListener('DOMContentLoaded', async ()=>{
     DROPS = d.drops || [];
     SPONSOR_DEALS = d.sponsor_deals || [];
     ENTITIES = d.entities || [];
+    FOTMOB_STATS = d.fotmobStats || {};
+    FOTMOB_FACTS = d.fotmobFacts || {};
     POSTS = d.posts || [];
     REVSHARE_ROWS = d.revshare || [];
     WORKFLOWS = d.workflows || [];

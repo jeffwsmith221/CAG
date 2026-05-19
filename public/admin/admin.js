@@ -1250,6 +1250,52 @@ async function renderApiConsole(main) {
     'Interrogate FotMob endpoints to decide what data lands where. ' +
     'All requests are server-side proxied (no CORS), staff-auth gated, restricted to fotmob.com.'));
 
+  // ── Sync card: one-click Cagliari refresh (writes to dashboard_entities + entity_stats + entity_facts)
+  const syncCard = el('div', { class:'card',
+    style:'background:var(--panel); border:1px solid var(--bd); border-radius:10px; padding:14px 16px; margin-bottom:14px; display:flex; align-items:center; gap:14px; flex-wrap:wrap;' });
+  const syncTitle = el('div', { style:'flex:1; min-width:240px;' });
+  syncTitle.appendChild(el('div', { style:'font-size:13px; font-weight:700; color:var(--tx); margin-bottom:3px;' }, '🔄 Sync Cagliari → Dashboard'));
+  const syncSub = el('div', { style:'font-size:11px; color:var(--t2);' }, 'Pulls squad bio + 30+ stat leaderboards from FotMob and writes them to all 17 IP entities.');
+  syncTitle.appendChild(syncSub);
+  const syncBtn = el('button', { style:'padding:9px 18px; border-radius:6px; border:1px solid var(--gn); background:rgba(34,204,136,.12); color:var(--gn); font-weight:700; font-size:12px; cursor:pointer;' }, 'Sync now');
+  const syncOut = el('pre', { style:'flex-basis:100%; margin:8px 0 0; padding:10px 12px; border-radius:6px; background:rgba(0,0,0,.25); border:1px solid var(--bd); color:var(--t2); font-size:11px; line-height:1.5; white-space:pre-wrap; display:none; max-height:240px; overflow:auto;' });
+  syncBtn.onclick = async () => {
+    syncBtn.disabled = true; syncBtn.textContent = 'Syncing…';
+    syncOut.style.display = 'block'; syncOut.textContent = 'Calling FotMob…';
+    try {
+      const r = await api('/fotmob/sync', { method: 'POST' });
+      const lines = [
+        r.ok ? `✓ ${r.matched} entities matched in ${r.ms}ms (season ${r.seasonId})`
+             : `✗ ${r.error || 'sync failed'}`,
+        `  • ${r.statsWritten} stat rows written`,
+        r.unmatched && r.unmatched.length ? `  • Unmatched (not on roster): ${r.unmatched.join(', ')}` : '',
+        '',
+        ...(r.log || []),
+      ].filter(Boolean);
+      syncOut.textContent = lines.join('\n');
+    } catch (e) {
+      syncOut.textContent = '✗ ' + (e.message || 'sync failed');
+    } finally {
+      syncBtn.disabled = false; syncBtn.textContent = 'Sync now';
+      try { renderStatus(); } catch {}
+    }
+  };
+  syncCard.appendChild(syncTitle);
+  syncCard.appendChild(syncBtn);
+  syncCard.appendChild(syncOut);
+  // Last-sync badge
+  const statusEl = el('div', { style:'flex-basis:100%; font-size:10px; color:var(--t3);' }, '');
+  syncCard.appendChild(statusEl);
+  async function renderStatus() {
+    try {
+      const s = await api('/fotmob/sync-status');
+      const when = s.last_synced ? new Date(s.last_synced).toLocaleString() : 'never';
+      statusEl.textContent = `Last synced: ${when} · ${s.matched} entities · ${s.stat_rows} stat rows · ${s.fact_rows} fact rows`;
+    } catch {}
+  }
+  renderStatus();
+  main.appendChild(syncCard);
+
   // Local state for this view
   const view = {
     presetKey: 'search',
