@@ -9,7 +9,8 @@ const el = (tag, attrs = {}, ...kids) => {
     if (k === 'class') e.className = v;
     else if (k === 'html') e.innerHTML = v;
     else if (k.startsWith('on') && typeof v === 'function') e.addEventListener(k.slice(2).toLowerCase(), v);
-    else if (v !== undefined && v !== null) e.setAttribute(k, v);
+    else if (v === false || v === undefined || v === null) continue;
+    else e.setAttribute(k, v);
   }
   for (const k of kids.flat()) {
     if (k == null || k === false) continue;
