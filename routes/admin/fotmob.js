@@ -39,7 +39,7 @@ router.get('/presets', (_req, res) => {
     presets: Object.keys(PRESETS).map(k => ({ key: k })),
     quickRefs: {
       // Useful starting points for Cagliari-related exploration.
-      cagliariTeamId: 9885,
+      cagliariTeamId: 8529,
       serieALeagueId: 55,
       currentSeasonId: '2025-2026',
     },

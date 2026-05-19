@@ -1217,7 +1217,7 @@ const FOTMOB_PRESETS = [
     fields:[{name:'term', label:'Search term', placeholder:'e.g. Cagliari, Zortea, Pisacane', required:true}],
     note:'Quickest way to discover IDs. Returns matched teams, players, leagues.' },
   { key:'team',              label:'🏟️  Team profile',
-    fields:[{name:'id', label:'Team ID', placeholder:'9885 = Cagliari', required:true}],
+    fields:[{name:'id', label:'Team ID', placeholder:'8529 = Cagliari', required:true}],
     note:'Squad, fixtures, recent form, table position, history.' },
   { key:'league',            label:'🏆 League / standings',
     fields:[{name:'id', label:'League ID', placeholder:'55 = Serie A', required:true}],
@@ -1262,7 +1262,7 @@ async function renderApiConsole(main) {
   };
 
   // Optional: pull quick-refs from the server (Cagliari team id, Serie A id)
-  let quickRefs = { cagliariTeamId: 9885, serieALeagueId: 55, currentSeasonId: '2025-2026' };
+  let quickRefs = { cagliariTeamId: 8529, serieALeagueId: 55, currentSeasonId: '2025-2026' };
   try { const r = await api('/fotmob/presets'); if (r.quickRefs) quickRefs = r.quickRefs; } catch {}
 
   // ── Layout: two columns (request / response) ──────────────────────────────
