@@ -100,6 +100,7 @@ function navigateFromHash() {
                                         state.view = { type: 'workflow', key: parts[1] };
   else if (parts[0] === 'workflows')    state.view = { type: 'workflows' };
   else if (parts[0] === 'player-stats') state.view = { type: 'player_stats' };
+  else if (parts[0] === 'api-console')  state.view = { type: 'api_console' };
   else if (parts[0] === 'approvals')    state.view = { type: 'approvals' };
   else if (parts[0] === 'notifications') state.view = { type: 'notifications' };
   else                                  state.view = { type: 'home' };
@@ -181,6 +182,7 @@ function renderSidebar() {
   const ops = el('div', { class: 'sb-group' }, el('div', { class: 'sb-group-title' }, 'Automation'));
   ops.appendChild(el('a', { class: 'sb-link' + (state.view && (state.view.type === 'workflows' || state.view.type === 'workflow') ? ' active' : ''), onClick: () => go('/workflows') }, '🤖 Workflows'));
   ops.appendChild(el('a', { class: 'sb-link' + (state.view && state.view.type === 'player_stats' ? ' active' : ''), onClick: () => go('/player-stats') }, '⚽ Player stats'));
+  ops.appendChild(el('a', { class: 'sb-link' + (state.view && state.view.type === 'api_console' ? ' active' : ''), onClick: () => go('/api-console') }, '🛰️ API console'));
   ops.appendChild(el('a', { class: 'sb-link' + (state.view && state.view.type === 'approvals' ? ' active' : ''), onClick: () => go('/approvals') }, '✓ Approval queue'));
   ops.appendChild(el('a', { class: 'sb-link' + (state.view && state.view.type === 'notifications' ? ' active' : ''), onClick: () => go('/notifications') }, '🔔 Notifications'));
   sb.appendChild(ops);
@@ -229,6 +231,7 @@ function renderMain() {
   if (v.type === 'workflows')    return renderWorkflows(main);
   if (v.type === 'workflow')     return renderWorkflowDetail(main, v.key);
   if (v.type === 'player_stats') return renderPlayerStats(main);
+  if (v.type === 'api_console')  return renderApiConsole(main);
   if (v.type === 'approvals')    return renderApprovals(main);
   if (v.type === 'notifications') return renderNotifications(main);
 }
@@ -1201,6 +1204,221 @@ async function renderNotifications(main) {
     list.appendChild(t);
   }
   main.appendChild(list);
+}
+
+// ── /api-console — FotMob endpoint interrogator ─────────────────────────────
+// Each preset declares the fields the UI should render and a short blurb.
+// Endpoints marked `protected:true` are Cloudflare Turnstile-gated by FotMob
+// and currently return HTTP 403 from a plain server request. Left in so we
+// can still see the error envelope and plan signed-request work later.
+const FOTMOB_PRESETS = [
+  { key:'search',            label:'🔍 Search (player/team/league)',
+    fields:[{name:'term', label:'Search term', placeholder:'e.g. Cagliari, Zortea, Pisacane', required:true}],
+    note:'Quickest way to discover IDs. Returns matched teams, players, leagues.' },
+  { key:'team',              label:'🏟️  Team profile',
+    fields:[{name:'id', label:'Team ID', placeholder:'9885 = Cagliari', required:true}],
+    note:'Squad, fixtures, recent form, table position, history.' },
+  { key:'league',            label:'🏆 League / standings',
+    fields:[{name:'id', label:'League ID', placeholder:'55 = Serie A', required:true}],
+    note:'Table, top scorers, fixtures, transfers, league news.' },
+  { key:'allLeagues',        label:'🌍 All leagues catalogue', fields:[],
+    note:'Master list of every league FotMob covers — useful for ID discovery.' },
+  { key:'transfers',         label:'🔁 League transfers',
+    fields:[{name:'leagueId', label:'League ID', placeholder:'55 = Serie A', required:true}],
+    note:'Transfer rumours and confirmed moves across a league.' },
+  { key:'player',            label:'👤 Player profile',  protected:true,
+    fields:[{name:'id', label:'Player ID', placeholder:'e.g. 1126911', required:true}],
+    note:'Career stats, traits, market value, transfer history. (Turnstile-gated)' },
+  { key:'match',             label:'⚽ Match details',  protected:true,
+    fields:[{name:'id', label:'Match ID', placeholder:'matchId from a fixture', required:true}],
+    note:'Lineups, events, shotmap, player ratings, xG. (Turnstile-gated)' },
+  { key:'teamSeasonStats',   label:'📊 Team season stats', protected:true,
+    fields:[{name:'teamId', label:'Team ID', placeholder:'9885', required:true},
+            {name:'seasonId', label:'Season ID', placeholder:'2025-2026', required:true}],
+    note:'Aggregated team metrics for a given season. (Turnstile-gated)' },
+  { key:'playerSeasonStats', label:'📈 Player season stats', protected:true,
+    fields:[{name:'playerId', label:'Player ID', placeholder:'e.g. 1126911', required:true},
+            {name:'seasonId', label:'Season ID', placeholder:'2025-2026', required:true}],
+    note:'Per-season totals + per-90 metrics for a player. (Turnstile-gated)' },
+];
+
+async function renderApiConsole(main) {
+  main.appendChild(renderTopbar('<b>API Console</b>'));
+  main.appendChild(el('div', { class: 'page-title' }, '🛰️ FotMob API Console'));
+  main.appendChild(el('div', { class: 'page-sub' },
+    'Interrogate FotMob endpoints to decide what data lands where. ' +
+    'All requests are server-side proxied (no CORS), staff-auth gated, restricted to fotmob.com.'));
+
+  // Local state for this view
+  const view = {
+    presetKey: 'search',
+    params:    { term: 'Cagliari' },
+    rawUrl:    '',
+    mode:      'preset',   // 'preset' | 'raw'
+    history:   JSON.parse(localStorage.getItem('apiConsole.history') || '[]'),
+    response:  null,
+    loading:   false,
+  };
+
+  // Optional: pull quick-refs from the server (Cagliari team id, Serie A id)
+  let quickRefs = { cagliariTeamId: 9885, serieALeagueId: 55, currentSeasonId: '2025-2026' };
+  try { const r = await api('/fotmob/presets'); if (r.quickRefs) quickRefs = r.quickRefs; } catch {}
+
+  // ── Layout: two columns (request / response) ──────────────────────────────
+  const wrap = el('div', { style:'display:grid; grid-template-columns: 380px 1fr; gap:16px; align-items:start;' });
+  const reqCol  = el('div', { class:'card', style:'background:var(--panel); border:1px solid var(--bd); border-radius:10px; padding:16px;' });
+  const respCol = el('div', { class:'card', style:'background:var(--panel); border:1px solid var(--bd); border-radius:10px; padding:16px; min-height:300px;' });
+  wrap.appendChild(reqCol);
+  wrap.appendChild(respCol);
+  main.appendChild(wrap);
+
+  function renderReq() {
+    reqCol.innerHTML = '';
+    // Mode toggle
+    const modeRow = el('div', { style:'display:flex; gap:6px; margin-bottom:14px;' },
+      el('button', { class:'btn small' + (view.mode==='preset'?' primary':''),
+                     onClick:() => { view.mode='preset'; renderReq(); } }, 'Preset'),
+      el('button', { class:'btn small' + (view.mode==='raw'?' primary':''),
+                     onClick:() => { view.mode='raw'; renderReq(); } }, 'Raw URL')
+    );
+    reqCol.appendChild(modeRow);
+
+    if (view.mode === 'preset') {
+      // Preset selector
+      const sel = el('select', {
+        onChange: (ev) => {
+          view.presetKey = ev.target.value;
+          view.params = {};
+          renderReq();
+        },
+      });
+      FOTMOB_PRESETS.forEach(p => {
+        const opt = el('option', { value: p.key }, p.label);
+        if (p.key === view.presetKey) opt.selected = true;
+        sel.appendChild(opt);
+      });
+      reqCol.appendChild(el('label', { style:'font-size:10px; font-weight:700; color:var(--t3); letter-spacing:.1em; text-transform:uppercase; margin-bottom:6px; display:block;' }, 'Endpoint'));
+      reqCol.appendChild(sel);
+
+      const preset = FOTMOB_PRESETS.find(p => p.key === view.presetKey);
+      reqCol.appendChild(el('div', { style:'font-size:11px; color:var(--t2); margin:8px 0 14px;' }, preset.note));
+
+      // Field inputs
+      preset.fields.forEach(f => {
+        reqCol.appendChild(el('label', { style:'display:block; font-size:10px; font-weight:700; color:var(--t3); letter-spacing:.1em; text-transform:uppercase; margin:10px 0 6px;' }, f.label));
+        const inp = el('input', {
+          value: view.params[f.name] || '',
+          placeholder: f.placeholder || '',
+          onInput: (ev) => { view.params[f.name] = ev.target.value; },
+        });
+        reqCol.appendChild(inp);
+      });
+
+      // Quick-fill chips
+      reqCol.appendChild(el('div', { style:'margin-top:14px; display:flex; flex-wrap:wrap; gap:6px;' },
+        el('button', { class:'btn small ghost', onClick: () => { view.params.id = String(quickRefs.cagliariTeamId); view.params.teamId = String(quickRefs.cagliariTeamId); renderReq(); } }, `Cagliari (${quickRefs.cagliariTeamId})`),
+        el('button', { class:'btn small ghost', onClick: () => { view.params.id = String(quickRefs.serieALeagueId); renderReq(); } }, `Serie A (${quickRefs.serieALeagueId})`),
+        el('button', { class:'btn small ghost', onClick: () => { view.params.seasonId = quickRefs.currentSeasonId; renderReq(); } }, `Season ${quickRefs.currentSeasonId}`),
+      ));
+    } else {
+      reqCol.appendChild(el('label', { style:'display:block; font-size:10px; font-weight:700; color:var(--t3); letter-spacing:.1em; text-transform:uppercase; margin-bottom:6px;' }, 'Raw fotmob.com URL'));
+      const inp = el('input', { value: view.rawUrl, placeholder:'https://www.fotmob.com/api/...', onInput:(ev) => { view.rawUrl = ev.target.value; } });
+      reqCol.appendChild(inp);
+      reqCol.appendChild(el('div', { style:'font-size:11px; color:var(--t2); margin-top:8px;' }, 'Only fotmob.com URLs are accepted by the proxy.'));
+    }
+
+    // Submit button
+    reqCol.appendChild(el('div', { style:'margin-top:18px; display:flex; gap:8px;' },
+      el('button', { class:'btn primary', disabled: view.loading, onClick: sendRequest }, view.loading ? 'Loading…' : '▶ Send request'),
+      el('button', { class:'btn small ghost', onClick: () => { view.response = null; renderResp(); } }, 'Clear')
+    ));
+
+    // History
+    if (view.history.length) {
+      reqCol.appendChild(el('div', { style:'margin-top:18px; padding-top:14px; border-top:1px solid var(--bd);' },
+        el('div', { style:'font-size:10px; font-weight:700; color:var(--t3); letter-spacing:.1em; text-transform:uppercase; margin-bottom:8px;' }, 'Recent requests'),
+        ...view.history.slice(0, 8).map(h => el('div', {
+          style:'font-size:11px; color:var(--t2); padding:4px 0; cursor:pointer; border-radius:4px; padding:5px 8px; margin:-3px -8px; word-break:break-all;',
+          onClick: () => { view.mode = 'raw'; view.rawUrl = h.url; renderReq(); },
+        }, `${h.status} · ${h.label}`))
+      ));
+    }
+  }
+
+  function renderResp() {
+    respCol.innerHTML = '';
+    if (view.loading) {
+      respCol.appendChild(el('div', { style:'color:var(--t2); padding:40px; text-align:center;' }, 'Fetching from FotMob…'));
+      return;
+    }
+    if (!view.response) {
+      respCol.appendChild(el('div', { style:'color:var(--t3); padding:40px; text-align:center; font-size:12px;' }, 'Pick an endpoint and click "Send request" to see the response here.'));
+      return;
+    }
+    const r = view.response;
+    const statusColor = r.error ? 'var(--red)' : (r.ok ? 'var(--gn)' : 'var(--or)');
+    respCol.appendChild(el('div', { style:'display:flex; gap:14px; flex-wrap:wrap; align-items:center; margin-bottom:14px; padding-bottom:12px; border-bottom:1px solid var(--bd);' },
+      el('div', { style:`font-size:18px; font-weight:700; color:${statusColor};` }, r.error ? 'ERROR' : `HTTP ${r.status}`),
+      el('div', { style:'font-size:11px; color:var(--t2);' }, `${r.ms}ms`),
+      r.contentType ? el('div', { style:'font-size:11px; color:var(--t3); font-family:monospace;' }, r.contentType) : null,
+    ));
+    respCol.appendChild(el('div', { style:'font-size:11px; color:var(--t2); word-break:break-all; font-family:monospace; background:var(--panel2); padding:8px 10px; border-radius:6px; margin-bottom:12px;' }, r.url || ''));
+
+    if (r.error) {
+      respCol.appendChild(el('div', { style:'background:rgba(200,16,46,.08); border:1px solid rgba(200,16,46,.25); color:var(--rl); padding:10px 14px; border-radius:8px;' }, r.error));
+      return;
+    }
+    if (r.parseError) {
+      respCol.appendChild(el('div', { style:'background:rgba(224,122,43,.1); border:1px solid rgba(224,122,43,.3); color:var(--or); padding:10px 14px; border-radius:8px; margin-bottom:12px;' }, 'Response was not JSON: ' + r.parseError));
+    }
+
+    const actions = el('div', { style:'display:flex; gap:8px; margin-bottom:10px;' },
+      el('button', { class:'btn small', onClick: () => {
+        navigator.clipboard.writeText(JSON.stringify(r.data ?? r.rawText, null, 2));
+        toast('Copied JSON to clipboard');
+      } }, '📋 Copy JSON'),
+      el('button', { class:'btn small ghost', onClick: () => {
+        const blob = new Blob([JSON.stringify(r.data ?? r.rawText, null, 2)], { type:'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `fotmob-${Date.now()}.json`;
+        a.click();
+      } }, '⬇ Download .json'),
+    );
+    respCol.appendChild(actions);
+
+    const pre = el('pre', {
+      style:'background:#0e1117; color:#d1d5db; padding:14px; border-radius:8px; font-family:Menlo,Monaco,monospace; font-size:11px; line-height:1.5; max-height:600px; overflow:auto; white-space:pre-wrap; word-break:break-word;'
+    });
+    pre.textContent = r.data != null
+      ? JSON.stringify(r.data, null, 2)
+      : (r.rawText || '(empty body)');
+    respCol.appendChild(pre);
+  }
+
+  async function sendRequest() {
+    view.loading = true; renderReq(); renderResp();
+    try {
+      const body = view.mode === 'raw'
+        ? { url: view.rawUrl }
+        : { endpoint: view.presetKey, params: view.params };
+      const r = await api('/fotmob/fetch', { method:'POST', body });
+      view.response = r;
+      // Push to history
+      const label = view.mode === 'raw' ? view.rawUrl : `${view.presetKey} ${JSON.stringify(view.params)}`;
+      view.history.unshift({ label, url: r.url, status: r.status });
+      view.history = view.history.slice(0, 20);
+      localStorage.setItem('apiConsole.history', JSON.stringify(view.history));
+    } catch (e) {
+      view.response = { error: e.message || 'Request failed', ms: 0 };
+    } finally {
+      view.loading = false;
+      renderReq(); renderResp();
+    }
+  }
+
+  renderReq();
+  renderResp();
 }
 
 boot();

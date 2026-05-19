@@ -30,7 +30,9 @@ const ALLOWLIST = [
   '/api/viewer-logout',     // logout POST endpoint
   '/api/health',            // uptime probes
   '/admin',                 // CRM has its own auth
+  '/api/admin',             // CRM API has its own auth
   '/ce',                    // content engine has its own auth
+  '/_next',                 // Next.js static chunks (some proxied paths)
   '/assets',                // brand logos used by the login page
   '/favicon',
 ];
