@@ -278,7 +278,7 @@ router.post('/agents/:key/eval/run', async (req, res) => {
 //    used by the sparkline in the admin player-stats dashboard.
 router.get('/sync/player-stats/current', (req, res) => {
   const rows = db.prepare(`
-    SELECT e.id, e.name, e.role_label, e.active,
+    SELECT e.id, e.name, e.role_key AS role_label, e.active,
            c.season, c.appearances, c.goals, c.assists, c.yellow_cards, c.red_cards,
            c.rating, c.market_value_eur, c.captured_at, c.provider, c.external_id
     FROM dashboard_entities e
