@@ -63,7 +63,10 @@ const contentEngineProxy = createProxyMiddleware({
   ws: true,
   xfwd: true,
   logLevel: 'warn',
-  pathRewrite: (path) => '/ce' + path,
+  // Next.js redirects `/ce/` → `/ce` (no trailing slash). Mirror that here:
+  // when express strips `/ce` and leaves us with `/`, rewrite to `/ce` (not
+  // `/ce/`) so the proxied URL matches the canonical form Next serves.
+  pathRewrite: (path) => (path === '/' ? '/ce' : '/ce' + path),
 });
 app.use('/ce', contentEngineProxy);
 
