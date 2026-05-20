@@ -8,6 +8,7 @@ router.use('/audit', require('./audit'));
 router.use('/csv',   require('./csv'));
 router.use('/',      require('./workflows'));
 router.use('/fotmob', require('./fotmob'));
+router.use('/players', require('./players'));
 router.use('/',      require('./crud'));
 
 module.exports = router;

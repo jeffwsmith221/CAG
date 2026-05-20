@@ -15,6 +15,7 @@ const db = require('./db/database');
 require('./db/admin-schema')(db);
 require('./db/agents-schema')(db);
 require('./db/sync-schema')(db);
+require('./db/players-schema')(db);
 
 // ── Workflow engine: register agents, sync WF mapping, start scheduler.
 const agents = require('./lib/agents');
@@ -82,6 +83,15 @@ app.post('/api/viewer-logout', viewerGate.logoutHandler);
 app.get('/api/viewer-logout',  viewerGate.logoutHandler);
 app.use(viewerGate.gate);
 
+// Gate the Player Console SPA before static serves it. Unauthenticated
+// requests are redirected to /admin (the admin login page).
+app.use((req, res, next) => {
+  if (req.method !== 'GET') return next();
+  if (req.path !== '/players' && !req.path.startsWith('/players/')) return next();
+  const { getSessionFromReq } = require('./lib/auth');
+  if (!getSessionFromReq(req)) return res.redirect('/admin');
+  next();
+});
 app.use(express.static(path.join(__dirname, 'public')));
 
 // ── Admin API (auth-gated) ────────────────────────────────────
@@ -111,6 +121,7 @@ app.use('/api/deals',        require('./routes/deals'));
 app.use('/api/deliverables', require('./routes/deliverables'));
 app.use('/api/payments',     require('./routes/payments'));
 app.use('/api/obligations',  require('./routes/obligations'));
+app.use('/api/players',      require('./routes/players'));
 app.use('/api',              require('./routes/dashboard'));
 
 // ── Health / summary ─────────────────────────────────────────
@@ -125,6 +136,15 @@ app.get('/api/health', (req, res) => {
 // ── Admin SPA ────────────────────────────────────────────────
 app.get(['/admin', '/admin/*'], (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'admin', 'index.html'));
+});
+
+// ── Player Console SPA — gated behind admin auth ────────────
+// Pre-static middleware (above) redirects unauthenticated requests to
+// /admin. Authenticated requests fall through to the static handler,
+// which serves public/players/index.html; deep links like /players/123
+// fall through to this catch-all and get the SPA shell.
+app.get(['/players', '/players/*'], (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'players', 'index.html'));
 });
 
 // ── Catch-all → public SPA ───────────────────────────────────
