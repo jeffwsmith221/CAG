@@ -67,6 +67,15 @@ const contentEngineProxy = createProxyMiddleware({
   // when express strips `/ce` and leaves us with `/`, rewrite to `/ce` (not
   // `/ce/`) so the proxied URL matches the canonical form Next serves.
   pathRewrite: (path) => (path === '/' ? '/ce' : '/ce' + path),
+  // Defensive: downgrade any 308 Permanent Redirect from Next to a 302 so
+  // browsers don't permanently cache the redirect rule. (Chrome caches 308s
+  // aggressively — a single misconfiguration can poison the cache for hours.)
+  onProxyRes: (proxyRes) => {
+    if (proxyRes.statusCode === 308) {
+      proxyRes.statusCode = 302;
+      proxyRes.headers['cache-control'] = 'no-store';
+    }
+  },
 });
 app.use('/ce', contentEngineProxy);
 
