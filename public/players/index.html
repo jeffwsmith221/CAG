@@ -9,8 +9,8 @@
   :root {
     /* Light mode palette — mirrors the Admin Console's tokens. */
     --bg:#F5F6F8; --panel:#FFFFFF; --panel2:#F0F2F5; --line:#E2E5EA;
-    --t1:#1A1D26; --t2:#5A6072; --t3:#8B91A3;
-    --red:#C8102E; --blue:#003087; --gn:#16A36A; --or:#E07A2B; --pu:#7C4DEE;
+    --t1:#000000; --t2:#3A4150; --t3:#6B7280;
+    --red:#C8102E; --blue:#003087; --gn:#16A36A; --or:#E07A2B; --pu:#003087;
     --pitch-bg:#15703C; --pitch-line:#7ABF95;
     --kred:#C8102E;
     /* Compatibility alias — app.js references --panel-2 with a hyphen. */
@@ -23,7 +23,7 @@
   a{color:inherit;text-decoration:none}
   button{font-family:inherit;cursor:pointer}
   .topbar{position:sticky;top:0;z-index:10;background:var(--panel);border-bottom:1px solid var(--line);padding:12px 20px;display:flex;align-items:center;gap:16px;box-shadow:0 1px 0 rgba(15,17,23,.02)}
-  .crest{width:32px;height:32px;border-radius:6px;background:linear-gradient(135deg,var(--red),var(--blue));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:14px}
+  .crest{width:36px;height:36px;border-radius:6px;object-fit:contain;background:transparent;display:block}
   .topbar h1{margin:0;font-size:15px;font-weight:700;letter-spacing:.2px}
   .topbar .meta{margin-left:auto;font-size:11px;color:var(--t3);display:flex;gap:14px;align-items:center}
   .topbar .meta a{color:var(--t2);padding:5px 10px;border:1px solid var(--line);border-radius:6px}
@@ -56,7 +56,7 @@
   .badge.fit{background:rgba(47,183,116,.15);color:var(--gn)}
   .badge.injured{background:rgba(200,16,46,.15);color:var(--red)}
   .badge.doubtful{background:rgba(240,160,32,.15);color:var(--or)}
-  .badge.suspended{background:rgba(155,89,255,.15);color:var(--pu)}
+  .badge.suspended{background:rgba(0,48,135,.15);color:var(--pu)}
   .form{position:absolute;bottom:0;left:0;right:0;height:24px;display:flex;align-items:end;padding:0 4px}
   .form .b{flex:1;margin:0 1px;background:var(--gn);min-height:2px;opacity:.65;border-radius:1px 1px 0 0}
 
@@ -132,14 +132,14 @@
   .flag.on_track,.flag.fit,.flag.low{background:rgba(47,183,116,.18);color:var(--gn)}
   .flag.medium,.flag.flat,.flag.doubtful{background:rgba(240,160,32,.18);color:var(--or)}
   .flag.high,.flag.declining,.flag.injured,.flag.underperforming{background:rgba(200,16,46,.18);color:var(--red)}
-  .flag.rising,.flag.overperforming{background:rgba(155,89,255,.18);color:var(--pu)}
+  .flag.rising,.flag.overperforming{background:rgba(0,48,135,.18);color:var(--pu)}
 
   /* Notes + tags */
   .tag-pill{display:inline-block;font-size:10px;padding:3px 8px;border-radius:10px;background:var(--panel2);color:var(--t2);margin:2px 3px 2px 0;border:1px solid var(--line)}
   .tag-pill.sell{background:rgba(200,16,46,.15);color:var(--red);border-color:rgba(200,16,46,.3)}
   .tag-pill.keep{background:rgba(47,183,116,.15);color:var(--gn);border-color:rgba(47,183,116,.3)}
   .tag-pill.monitor{background:rgba(240,160,32,.15);color:var(--or);border-color:rgba(240,160,32,.3)}
-  .tag-pill.extend{background:rgba(155,89,255,.15);color:var(--pu);border-color:rgba(155,89,255,.3)}
+  .tag-pill.extend{background:rgba(0,48,135,.15);color:var(--pu);border-color:rgba(0,48,135,.3)}
   .tag-pill.loan_out{background:rgba(58,138,212,.15);color:#3a8ad4;border-color:rgba(58,138,212,.3)}
 
   textarea,input.txt{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--t1);padding:8px;border-radius:6px;font-family:inherit;font-size:12px;resize:vertical}
@@ -152,7 +152,7 @@
 
   /* Compare mode */
   .compare{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  .preview-banner{background:rgba(155,89,255,.15);border:1px solid rgba(155,89,255,.3);color:var(--pu);padding:8px 12px;border-radius:6px;font-size:11px;margin-bottom:12px}
+  .preview-banner{background:rgba(0,48,135,.15);border:1px solid rgba(0,48,135,.3);color:var(--pu);padding:8px 12px;border-radius:6px;font-size:11px;margin-bottom:12px}
   @media (max-width:700px) {
     .grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
     .hero{flex-wrap:wrap}
@@ -163,7 +163,7 @@
 </head>
 <body>
 <div class="topbar">
-  <div class="crest">CC</div>
+  <img class="crest" src="/assets/CAG-01.png" alt="Cagliari Calcio">
   <h1>Player Console</h1>
   <div class="meta">
     <span id="last-sync">—</span>
