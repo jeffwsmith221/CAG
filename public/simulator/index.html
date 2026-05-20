@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Match Simulator · Cagliari Calcio</title>
+<link rel="icon" href="/assets/CAG-01.png">
+<link rel="stylesheet" href="/simulator/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/"><img src="/assets/CAG-01.png" alt=""><span>Cagliari Calcio · Match Simulator</span></a>
+  <nav>
+    <a href="/">Dashboard</a>
+    <a href="/players">Players</a>
+    <a href="/admin">Admin</a>
+  </nav>
+</header>
+
+<main>
+  <section class="picker">
+    <div class="picker-card home">
+      <label>Home</label>
+      <select id="homeSel"></select>
+      <div class="picker-stats" id="homeStats"></div>
+    </div>
+
+    <div class="vs">
+      <div class="vs-mark">VS</div>
+      <button id="runBtn" class="run-btn">▶  Run simulation</button>
+      <div class="hint">Monte-Carlo · 20,000 draws · FotMob 2025/26</div>
+    </div>
+
+    <div class="picker-card away">
+      <label>Away</label>
+      <select id="awaySel"></select>
+      <div class="picker-stats" id="awayStats"></div>
+    </div>
+  </section>
+
+  <section id="match" class="match hidden">
+    <div class="scoreboard">
+      <div class="team home">
+        <div class="crest" id="homeCrest"></div>
+        <div class="team-name" id="homeName"></div>
+        <div class="team-meta" id="homeMeta"></div>
+      </div>
+      <div class="score-block">
+        <div class="clock" id="clock">0′</div>
+        <div class="score" id="score">0 – 0</div>
+        <div class="status" id="status">Kick-off…</div>
+      </div>
+      <div class="team away">
+        <div class="crest" id="awayCrest"></div>
+        <div class="team-name" id="awayName"></div>
+        <div class="team-meta" id="awayMeta"></div>
+      </div>
+    </div>
+
+    <div class="pitch-wrap">
+      <svg id="pitch" viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid meet"></svg>
+      <div class="ticker" id="ticker"></div>
+    </div>
+
+    <div class="results hidden" id="results">
+      <h3>Monte-Carlo Verdict <span class="muted">(20,000 simulations)</span></h3>
+      <div class="probs">
+        <div class="prob home"><span class="pct" id="probHome">–</span><span class="lbl" id="probHomeLbl">Home</span></div>
+        <div class="prob draw"><span class="pct" id="probDraw">–</span><span class="lbl">Draw</span></div>
+        <div class="prob away"><span class="pct" id="probAway">–</span><span class="lbl" id="probAwayLbl">Away</span></div>
+      </div>
+      <div class="prob-bar">
+        <div class="seg sh" id="segH"></div>
+        <div class="seg sd" id="segD"></div>
+        <div class="seg sa" id="segA"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h4>Most likely scorelines</h4>
+          <ul class="scorelist" id="scoreList"></ul>
+        </div>
+        <div class="card">
+          <h4>Why this result</h4>
+          <p id="narrative"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="/simulator/app.js"></script>
+</body>
+</html>

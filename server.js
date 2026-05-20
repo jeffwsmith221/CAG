@@ -87,7 +87,9 @@ app.use(viewerGate.gate);
 // requests are redirected to /admin (the admin login page).
 app.use((req, res, next) => {
   if (req.method !== 'GET') return next();
-  if (req.path !== '/players' && !req.path.startsWith('/players/')) return next();
+  const isPlayers   = req.path === '/players' || req.path.startsWith('/players/');
+  const isSimulator = req.path === '/simulator' || req.path.startsWith('/simulator/');
+  if (!isPlayers && !isSimulator) return next();
   const { getSessionFromReq } = require('./lib/auth');
   if (!getSessionFromReq(req)) return res.redirect('/admin');
   next();
@@ -122,6 +124,7 @@ app.use('/api/deliverables', require('./routes/deliverables'));
 app.use('/api/payments',     require('./routes/payments'));
 app.use('/api/obligations',  require('./routes/obligations'));
 app.use('/api/players',      require('./routes/players'));
+app.use('/api/sim',          require('./routes/simulator'));
 app.use('/api',              require('./routes/dashboard'));
 
 // ── Health / summary ─────────────────────────────────────────
