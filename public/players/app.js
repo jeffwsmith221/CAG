@@ -389,7 +389,7 @@ function renderPerformance(d) {
           </select>
         </div>
       </div>
-      <svg id="trend-chart" viewBox="0 0 720 220" style="width:100%;height:220px;background:var(--panel-2,#161b22);border-radius:6px"></svg>
+      <svg id="trend-chart" viewBox="0 0 720 220" style="width:100%;height:220px;background:var(--panel-2,#F0F2F5);border-radius:6px;border:1px solid var(--line,#E2E5EA)"></svg>
       <div id="trend-summary" style="font-size:11px;color:var(--t3);margin-top:6px"></div>
     </div>
     <div class="card">
@@ -665,7 +665,7 @@ function pitchSVG(h, caption) {
     <rect x="0" y="${H/2-50}" width="50" height="100" fill="none" stroke="var(--pitch-line)" stroke-width="2"/>
     <rect x="${W-50}" y="${H/2-50}" width="50" height="100" fill="none" stroke="var(--pitch-line)" stroke-width="2"/>
   `;
-  return `<svg class="pitch" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${cells}${lines}<text x="${W-20}" y="${H-12}" text-anchor="end" fill="rgba(255,255,255,0.7)" font-size="14">${escapeHtml(caption||'')}</text></svg>`;
+  return `<svg class="pitch" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${cells}${lines}<text x="${W-20}" y="${H-12}" text-anchor="end" fill="rgba(255,255,255,0.85)" font-size="14">${escapeHtml(caption||'')}</text></svg>`;
 }
 
 let _animTimer = null;

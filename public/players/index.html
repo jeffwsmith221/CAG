@@ -7,28 +7,33 @@
 <link rel="icon" href="/assets/CAG-01.png">
 <style>
   :root {
-    --bg:#0a0e14; --panel:#10151d; --panel2:#161c26; --line:#1f2733;
-    --t1:#e6ebf2; --t2:#a8b1c0; --t3:#6b7585;
-    --red:#c8102e; --blue:#003087; --gn:#2fb774; --or:#f0a020; --pu:#9b59ff;
-    --pitch-bg:#0f3a1f; --pitch-line:#3a8a5c;
-    --kred:#ff3148;
+    /* Light mode palette — mirrors the Admin Console's tokens. */
+    --bg:#F5F6F8; --panel:#FFFFFF; --panel2:#F0F2F5; --line:#E2E5EA;
+    --t1:#1A1D26; --t2:#5A6072; --t3:#8B91A3;
+    --red:#C8102E; --blue:#003087; --gn:#16A36A; --or:#E07A2B; --pu:#7C4DEE;
+    --pitch-bg:#15703C; --pitch-line:#7ABF95;
+    --kred:#C8102E;
+    /* Compatibility alias — app.js references --panel-2 with a hyphen. */
+    --panel-2:#F0F2F5;
+    --border-hover:#C2C7D1;
+    --row-hover:rgba(15,17,23,.04);
   }
   *{box-sizing:border-box}
   body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,system-ui,sans-serif;background:var(--bg);color:var(--t1);font-size:13px;line-height:1.4}
   a{color:inherit;text-decoration:none}
   button{font-family:inherit;cursor:pointer}
-  .topbar{position:sticky;top:0;z-index:10;background:linear-gradient(180deg,#0d121a 0%,#0a0e14 100%);border-bottom:1px solid var(--line);padding:12px 20px;display:flex;align-items:center;gap:16px}
+  .topbar{position:sticky;top:0;z-index:10;background:var(--panel);border-bottom:1px solid var(--line);padding:12px 20px;display:flex;align-items:center;gap:16px;box-shadow:0 1px 0 rgba(15,17,23,.02)}
   .crest{width:32px;height:32px;border-radius:6px;background:linear-gradient(135deg,var(--red),var(--blue));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:14px}
   .topbar h1{margin:0;font-size:15px;font-weight:700;letter-spacing:.2px}
   .topbar .meta{margin-left:auto;font-size:11px;color:var(--t3);display:flex;gap:14px;align-items:center}
   .topbar .meta a{color:var(--t2);padding:5px 10px;border:1px solid var(--line);border-radius:6px}
-  .topbar .meta a:hover{border-color:#374151;color:var(--t1)}
+  .topbar .meta a:hover{border-color:var(--border-hover);color:var(--t1);background:var(--panel2)}
   .main{padding:18px 20px;max-width:1480px;margin:0 auto}
 
   /* Filters */
   .filters{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 16px;align-items:center}
   .filters input,.filters select{background:var(--panel);border:1px solid var(--line);color:var(--t1);padding:7px 10px;border-radius:6px;font-size:12px}
-  .filters input:focus,.filters select:focus{outline:none;border-color:#374151}
+  .filters input:focus,.filters select:focus{outline:none;border-color:var(--blue)}
   .pill{padding:5px 10px;border-radius:14px;font-size:11px;background:var(--panel);border:1px solid var(--line);color:var(--t2);cursor:pointer}
   .pill.active{background:var(--red);color:#fff;border-color:var(--red)}
   .toggle{margin-left:auto;display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
@@ -37,8 +42,8 @@
 
   /* Cards grid */
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(248px,1fr));gap:12px}
-  .pcard{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;cursor:pointer;transition:all .15s;position:relative;overflow:hidden}
-  .pcard:hover{border-color:#374151;transform:translateY(-1px)}
+  .pcard{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;cursor:pointer;transition:all .15s;position:relative;overflow:hidden;box-shadow:0 1px 2px rgba(15,17,23,.04)}
+  .pcard:hover{border-color:var(--border-hover);transform:translateY(-1px);box-shadow:0 4px 12px rgba(15,17,23,.08)}
   .pcard .row1{display:flex;gap:10px;align-items:center}
   .pavatar{width:48px;height:48px;border-radius:8px;background:linear-gradient(135deg,var(--red),var(--blue));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:15px;flex-shrink:0;object-fit:cover}
   .pname{font-weight:700;font-size:14px;line-height:1.2}
@@ -62,7 +67,7 @@
   table.tbl th.num{text-align:right}
   table.tbl td{padding:9px 12px;border-top:1px solid var(--line);white-space:nowrap}
   table.tbl td.num{text-align:right;font-variant-numeric:tabular-nums}
-  table.tbl tr:hover{background:rgba(255,255,255,.02);cursor:pointer}
+  table.tbl tr:hover{background:var(--row-hover);cursor:pointer}
 
   /* Detail page */
   .back{font-size:11px;color:var(--t3);margin-bottom:10px;cursor:pointer;display:inline-block}
@@ -78,7 +83,7 @@
   .hero .k .l{color:var(--t3);font-size:10px;text-transform:uppercase;letter-spacing:.08em}
   .heroBtns{position:absolute;top:14px;right:14px;display:flex;gap:6px}
   .heroBtns button{font-size:10px;background:var(--panel2);border:1px solid var(--line);color:var(--t2);padding:5px 10px;border-radius:6px}
-  .heroBtns button:hover{color:var(--t1);border-color:#374151}
+  .heroBtns button:hover{color:var(--t1);border-color:var(--border-hover)}
   .heroBtns button.active{background:var(--red);color:#fff;border-color:var(--red)}
 
   .tabs{display:flex;gap:0;border-bottom:1px solid var(--line);margin-bottom:14px}
