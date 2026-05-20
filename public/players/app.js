@@ -3,7 +3,7 @@
 //   #/club/:id            → squad overview for any Serie A club
 //   #/player/:id          → player detail (tabs)
 //   #/watchlist           → watchlist
-//   #/scouting            → Phase 2 preview
+//   #/scouting            → cross-squad role-based scouting
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const fmtEUR = v => v == null ? '—' : v >= 1e6 ? `€${(v/1e6).toFixed(1)}M` : v >= 1e3 ? `€${Math.round(v/1e3)}K` : `€${v}`;
@@ -75,7 +75,6 @@ async function renderSquad(clubId) {
       </div>
       <select id="club-switch" style="background:var(--panel);border:1px solid var(--line);color:var(--t1);padding:7px 10px;border-radius:6px;font-size:12px">${clubOptions}</select>
     </div>
-    ${!isCagliari ? '<div class="preview-banner">🔭 Scouting view — Phase 2 preview. Cagliari squad lives at <a href="#/" style="color:var(--pu)">/</a>.</div>' : ''}
     <div class="filters">
       <input id="f-search" type="text" placeholder="Search name…" value="${escapeHtml(state.filters.search)}" />
       <select id="f-position"><option value="">All positions</option>${['GK','CB','FB','DM','CM','AM','W','ST'].map(p=>`<option value="${p}" ${state.filters.position===p?'selected':''}>${p}</option>`).join('')}</select>
@@ -789,11 +788,10 @@ async function renderWatchlist() {
   } catch (e) { app.innerHTML = `<div class="empty">Couldn't load: ${escapeHtml(e.message)}</div>`; }
 }
 
-// ── SCOUTING (PHASE 2 PREVIEW) ──
+// ── SCOUTING (cross-squad role-based search) ──
 async function renderScouting() {
   app.innerHTML = `
-    <h2 style="margin:0 0 6px">Scouting <span style="font-size:11px;color:var(--pu)">PREVIEW</span></h2>
-    <div class="preview-banner">Phase 2 preview — the engine indexes every Serie A squad. Browse below; the full rival-squad UI ships in the next iteration.</div>
+    <h2 style="margin:0 0 14px">Scouting</h2>
     <div class="filters">
       <select id="sc-role">
         <option value="">Any role</option>
