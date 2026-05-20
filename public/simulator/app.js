@@ -61,55 +61,139 @@ runBtn.addEventListener('click', async () => {
 });
 
 // ── Match animation ─────────────────────────────────────────────────────────
+const SVG_NS = 'http://www.w3.org/2000/svg';
 const initials = (name) => name.split(/\s+/).map(s => s[0]).filter(Boolean).slice(0, 3).join('').toUpperCase();
+
+// How far (in SVG units) a player at each position roams from their base slot
+// during the animation. Forwards range widest; the keeper barely moves.
+function roamRadius(position) {
+  const p = (position || '').toUpperCase();
+  if (p === 'GK') return 4;
+  if (/^(CB|RB|LB|RWB|LWB|DF|FB)$/.test(p)) return 12;
+  if (/^(CM|DM|AM|MF|M)$/.test(p))           return 20;
+  return 26;                                  // forwards & wide attackers
+}
+
+// Live references so animatePlayers / flashScorer can find each <g>.
+const playerEls = { home: [], away: [] };
+let animRunning = false;
+let animStart = 0;
 
 function buildPitch(home, away) {
   const svg = document.getElementById('pitch');
-  // Pitch background, lines, center circle, penalty boxes.
-  let s = '';
-  s += `<defs>
-    <linearGradient id="grass" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#0f4d2a"/><stop offset="100%" stop-color="#0a3a1f"/>
-    </linearGradient>
-    <pattern id="stripes" width="62" height="620" patternUnits="userSpaceOnUse">
-      <rect width="31" height="620" fill="rgba(255,255,255,.02)"/>
-    </pattern>
-  </defs>`;
-  s += `<rect width="1000" height="620" fill="url(#grass)"/>`;
-  s += `<rect width="1000" height="620" fill="url(#stripes)"/>`;
-  // Outer + halfway + center circle.
-  s += `<g fill="none" stroke="rgba(255,255,255,.4)" stroke-width="2">
-    <rect x="20" y="20" width="960" height="580"/>
-    <line x1="500" y1="20" x2="500" y2="600"/>
-    <circle cx="500" cy="310" r="70"/>
-    <circle cx="500" cy="310" r="3" fill="rgba(255,255,255,.6)"/>
-    <rect x="20" y="170" width="140" height="280"/>
-    <rect x="840" y="170" width="140" height="280"/>
-    <rect x="20" y="240" width="55" height="140"/>
-    <rect x="925" y="240" width="55" height="140"/>
-    <circle cx="115" cy="310" r="3" fill="rgba(255,255,255,.6)"/>
-    <circle cx="885" cy="310" r="3" fill="rgba(255,255,255,.6)"/>
-  </g>`;
+  svg.innerHTML = '';
+  playerEls.home = []; playerEls.away = [];
 
-  // Home XI laid out on the left half (x 0–0.5), away XI mirrored to the right.
+  // Pitch background, lines, center circle, penalty boxes.
+  svg.insertAdjacentHTML('beforeend', `
+    <defs>
+      <linearGradient id="grass" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#0f4d2a"/><stop offset="100%" stop-color="#0a3a1f"/>
+      </linearGradient>
+      <pattern id="stripes" width="62" height="620" patternUnits="userSpaceOnUse">
+        <rect width="31" height="620" fill="rgba(255,255,255,.02)"/>
+      </pattern>
+    </defs>
+    <rect width="1000" height="620" fill="url(#grass)"/>
+    <rect width="1000" height="620" fill="url(#stripes)"/>
+    <g fill="none" stroke="rgba(255,255,255,.4)" stroke-width="2">
+      <rect x="20" y="20" width="960" height="580"/>
+      <line x1="500" y1="20" x2="500" y2="600"/>
+      <circle cx="500" cy="310" r="70"/>
+      <circle cx="500" cy="310" r="3" fill="rgba(255,255,255,.6)"/>
+      <rect x="20" y="170" width="140" height="280"/>
+      <rect x="840" y="170" width="140" height="280"/>
+      <rect x="20" y="240" width="55" height="140"/>
+      <rect x="925" y="240" width="55" height="140"/>
+      <circle cx="115" cy="310" r="3" fill="rgba(255,255,255,.6)"/>
+      <circle cx="885" cy="310" r="3" fill="rgba(255,255,255,.6)"/>
+    </g>`);
+
   const drawXI = (xi, side) => {
-    for (const p of xi) {
-      if (!p.slot) continue;
+    xi.forEach((p, i) => {
+      if (!p.slot) return;
       const x = side === 'home' ? p.slot.x * 500 : 1000 - p.slot.x * 500;
       const y = 20 + p.slot.y * 580;
       const fill = side === 'home' ? '#c8102e' : '#f5c451';
       const stroke = side === 'home' ? '#fff' : '#222';
-      const txt = side === 'home' ? '#fff' : '#222';
-      s += `<g class="player-dot" transform="translate(${x},${y})">
-        <circle r="18" fill="${fill}" stroke="${stroke}" stroke-width="2"/>
+      const txt   = side === 'home' ? '#fff' : '#222';
+
+      const g = document.createElementNS(SVG_NS, 'g');
+      g.setAttribute('class', `player-dot ${side}`);
+      g.setAttribute('transform', `translate(${x},${y})`);
+      g.dataset.side = side;
+      g.dataset.name = p.name;
+      g.innerHTML = `
+        <circle class="ring" r="18" fill="none" stroke="#22c55e" stroke-width="3" opacity="0"/>
+        <circle class="body" r="18" fill="${fill}" stroke="${stroke}" stroke-width="2"/>
         <text class="player-shirt" text-anchor="middle" dy="5" fill="${txt}">${p.shirt_number ?? '–'}</text>
-        <text class="player-name" text-anchor="middle" y="34">${(p.name.split(' ').pop() || '').slice(0,12)}</text>
-      </g>`;
-    }
+        <text class="player-name" text-anchor="middle" y="34">${(p.name.split(' ').pop() || '').slice(0,12)}</text>`;
+      // Persist movement metadata directly on the element.
+      g._base = { x, y };
+      g._radius = roamRadius(p.position);
+      g._phaseX = Math.random() * Math.PI * 2;
+      g._phaseY = Math.random() * Math.PI * 2;
+      // Two slightly different freqs so the path traced is an open Lissajous
+      // (looks like roaming, not a tight loop).
+      g._freqX = 0.5 + Math.random() * 0.4;
+      g._freqY = 0.6 + Math.random() * 0.4;
+      svg.appendChild(g);
+      playerEls[side].push(g);
+    });
   };
   drawXI(home.xi, 'home');
   drawXI(away.xi, 'away');
-  svg.innerHTML = s;
+}
+
+function startPlayerMotion() {
+  animRunning = true;
+  animStart = performance.now();
+  const loop = (now) => {
+    if (!animRunning) return;
+    const t = (now - animStart) / 1000;
+    for (const side of ['home', 'away']) {
+      for (const el of playerEls[side]) {
+        const dx = Math.sin(t * el._freqX + el._phaseX) * el._radius;
+        const dy = Math.cos(t * el._freqY + el._phaseY) * el._radius;
+        el.setAttribute('transform', `translate(${el._base.x + dx},${el._base.y + dy})`);
+      }
+    }
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+}
+function stopPlayerMotion() { animRunning = false; }
+
+// Goal celebration: flash an expanding green ring on the scorer, then keep
+// their dot green for the rest of the match. Match by player name (data-name).
+function flashScorer(side, scorerName) {
+  const el = playerEls[side].find(d => d.dataset.name === scorerName);
+  if (!el) return;
+  const ring = el.querySelector('.ring');
+  const body = el.querySelector('.body');
+  // Expanding ring pulse.
+  ring.setAttribute('opacity', '1');
+  ring.setAttribute('r', '18');
+  ring.animate(
+    [
+      { r: 18, opacity: 1 },
+      { r: 56, opacity: 0 },
+    ],
+    { duration: 900, easing: 'ease-out', fill: 'forwards' }
+  );
+  // Persist green body so you can still spot the scorer at full-time.
+  body.setAttribute('fill', '#22c55e');
+  body.setAttribute('stroke', '#fff');
+  // Briefly scale the whole dot for impact (transform-origin = circle center).
+  el.animate(
+    [
+      { transform: el.getAttribute('transform') + ' scale(1)',   offset: 0 },
+      { transform: el.getAttribute('transform') + ' scale(1.6)', offset: 0.4 },
+      { transform: el.getAttribute('transform') + ' scale(1)',   offset: 1 },
+    ],
+    { duration: 700, easing: 'ease-out' }
+  );
+  el.classList.add('scored');
 }
 
 function fmtMin(m) { return m <= 90 ? `${m}′` : `90+${m-90}′`; }
@@ -139,6 +223,8 @@ function runMatch(data) {
     ticker.innerHTML = '<h4>Match Events</h4>';
 
     buildPitch(data.home, data.away);
+    stopPlayerMotion();   // in case a previous run is still ticking
+    startPlayerMotion();
 
     const events = data.live.events.slice();
     const finalScore = data.live.score;
@@ -161,6 +247,7 @@ function runMatch(data) {
       while (next && next.minute <= minute) {
         scoreEl.textContent = `${next.score[0]} – ${next.score[1]}`;
         scoreEl.classList.remove('flash'); void scoreEl.offsetWidth; scoreEl.classList.add('flash');
+        flashScorer(next.side, next.scorer);
         const teamLabel = next.side === 'home' ? data.home.label : data.away.label;
         const ev = document.createElement('div');
         ev.className = `event ${next.side}`;
@@ -193,6 +280,7 @@ function runMatch(data) {
             <div class="sub">Both keepers had a quiet afternoon.</div></div>`;
           ticker.appendChild(ev);
         }
+        stopPlayerMotion();
         showResults(data);
         resolve();
       }
