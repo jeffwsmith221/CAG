@@ -103,7 +103,9 @@
     { href: '/players',   icon: '👥', label: 'Players',        match: '/players' },
     { href: '/simulator', icon: '⚽', label: 'Match Simulator', match: '/simulator' },
     { href: '/admin',     icon: '⚙️', label: 'Admin Console',   match: '/admin' },
-    { href: '/ce',        icon: '✍️', label: 'Content Engine',  match: '/ce' },
+    // Link to /ce/admin (the actual destination) rather than /ce — sidesteps
+    // any stale 308 cached against /ce from a prior misconfigured proxy.
+    { href: '/ce/admin',  icon: '✍️', label: 'Content Engine',  match: '/ce' },
   ];
 
   const fab = document.createElement('button');
