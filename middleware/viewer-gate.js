@@ -227,6 +227,7 @@ function gate(req, res, next) {
 
   // Otherwise serve the login page, preserving the original URL as redirect.
   res.status(200)
+     .set('Cache-Control', 'no-store')
      .set('Content-Type', 'text/html; charset=utf-8')
      .send(loginPageHtml('', req.originalUrl || '/'));
 }
@@ -247,6 +248,7 @@ function loginHandler(req, res) {
 
   if (!ok) {
     return res.status(401)
+      .set('Cache-Control', 'no-store')
       .set('Content-Type', 'text/html; charset=utf-8')
       .send(loginPageHtml('Invalid email or password.', redirect));
   }

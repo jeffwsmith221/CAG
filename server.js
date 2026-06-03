@@ -87,13 +87,18 @@ app.use(express.urlencoded({ extended: false, limit: '64kb' }));
 // /admin and /ce keep their own (stronger) auth flows.
 const viewerGate = require('./middleware/viewer-gate');
 app.get('/viewer-login', (req, res) => {
-  res.set('Content-Type', 'text/html; charset=utf-8')
+  res.set('Cache-Control', 'no-store')
+     .set('Content-Type', 'text/html; charset=utf-8')
      .send(viewerGate.loginPageHtml('', req.query.redirect || '/'));
 });
 app.post('/api/viewer-login', viewerGate.loginHandler);
 // A GET on the POST-only login endpoint (e.g. a browser reload after a failed
 // login) must land on the login page — never fall through to the SPA catch-all.
-app.get('/api/viewer-login', (req, res) => res.redirect('/viewer-login'));
+// no-store so browsers can't keep replaying a previously-cached response here.
+app.get('/api/viewer-login', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.redirect('/viewer-login');
+});
 app.post('/api/viewer-logout', viewerGate.logoutHandler);
 app.get('/api/viewer-logout',  viewerGate.logoutHandler);
 app.use(viewerGate.gate);
@@ -109,7 +114,13 @@ app.use((req, res, next) => {
   if (!getSessionFromReq(req)) return res.redirect('/admin');
   next();
 });
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.static(path.join(__dirname, 'public'), {
+  // Never cache HTML shells — a stale, pre-auth-fix dashboard cached at a path
+  // like /api/viewer-login could otherwise be replayed and loop on bootstrap.
+  setHeaders: (res, filePath) => {
+    if (filePath.endsWith('.html')) res.setHeader('Cache-Control', 'no-store');
+  },
+}));
 
 // ── Admin API (auth-gated) ────────────────────────────────────
 app.use('/api/admin', require('./routes/admin'));
@@ -153,6 +164,7 @@ app.get('/api/health', (req, res) => {
 
 // ── Admin SPA ────────────────────────────────────────────────
 app.get(['/admin', '/admin/*'], (req, res) => {
+  res.set('Cache-Control', 'no-store');
   res.sendFile(path.join(__dirname, 'public', 'admin', 'index.html'));
 });
 
@@ -162,6 +174,7 @@ app.get(['/admin', '/admin/*'], (req, res) => {
 // which serves public/players/index.html; deep links like /players/123
 // fall through to this catch-all and get the SPA shell.
 app.get(['/players', '/players/*'], (req, res) => {
+  res.set('Cache-Control', 'no-store');
   res.sendFile(path.join(__dirname, 'public', 'players', 'index.html'));
 });
 
@@ -172,6 +185,7 @@ app.get('*', (req, res) => {
   if (req.path.startsWith('/api/')) {
     return res.status(404).json({ error: 'not_found' });
   }
+  res.set('Cache-Control', 'no-store');
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 

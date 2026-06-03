@@ -19,3 +19,9 @@ then 401'd, leaving the client data object empty, and the next user interaction
   empty/failed-load state (early-return if data missing; fall back to the `all`
   aggregate when a specific slice is absent) so a failed bootstrap can't turn a
   button click into an uncaught exception.
+- Serve ALL HTML shells and auth redirects with `Cache-Control: no-store`. A
+  browser that cached the pre-fix dashboard HTML at `/api/viewer-login` will
+  keep replaying it from disk cache (304) and re-loop on bootstrap, so the
+  server-side route fix alone is not enough — the cached copy must be evicted.
+  Static assets (js/images) can keep etag/304; only the HTML documents and
+  login redirects need no-store.
