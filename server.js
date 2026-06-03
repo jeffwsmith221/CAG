@@ -91,6 +91,9 @@ app.get('/viewer-login', (req, res) => {
      .send(viewerGate.loginPageHtml('', req.query.redirect || '/'));
 });
 app.post('/api/viewer-login', viewerGate.loginHandler);
+// A GET on the POST-only login endpoint (e.g. a browser reload after a failed
+// login) must land on the login page — never fall through to the SPA catch-all.
+app.get('/api/viewer-login', (req, res) => res.redirect('/viewer-login'));
 app.post('/api/viewer-logout', viewerGate.logoutHandler);
 app.get('/api/viewer-logout',  viewerGate.logoutHandler);
 app.use(viewerGate.gate);
@@ -164,6 +167,11 @@ app.get(['/players', '/players/*'], (req, res) => {
 
 // ── Catch-all → public SPA ───────────────────────────────────
 app.get('*', (req, res) => {
+  // Never serve the dashboard HTML for unmatched API paths — that caused the
+  // SPA to boot in an unauthenticated context (bootstrap 401 → render crash).
+  if (req.path.startsWith('/api/')) {
+    return res.status(404).json({ error: 'not_found' });
+  }
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 

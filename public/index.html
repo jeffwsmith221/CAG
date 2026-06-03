@@ -780,6 +780,10 @@ function fmtN(n){ if(!n&&n!==0)return'0'; if(n>=1000000)return(n/1000000).toFixe
 
 // ═══════════════════════ PLATFORM SWITCH — THE MAIN ENGINE ═══════════════════════
 function setPlatform(p){
+  // Guard: if data isn't loaded (e.g. bootstrap failed) for a specific
+  // platform, fall back to 'all' so downstream PLATFORM_DATA[P].* derefs
+  // can't throw on undefined.
+  if(p!=='all' && !PLATFORM_DATA[p]) p='all';
   P=p;
   // Update buttons
   document.querySelectorAll('[id^="pb-"]').forEach(b=>b.classList.remove('active'));
@@ -2079,6 +2083,7 @@ function setMode(m){
 // Override renderOverview to use MODE
 function renderOverview(){
   const pd = PLATFORM_DATA[P] || PLATFORM_DATA.all;
+  if(!pd) return; // data not loaded (e.g. bootstrap failed) — avoid undefined access
   const mv = modePlatVal(pd);
   const cfg = MODE_CFG[MODE];
 
