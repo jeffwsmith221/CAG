@@ -1,0 +1,1 @@
+- [Dual auth systems](dual-auth-systems.md) — CRM admin auth vs partner-viewer gate are separate; login at `/api/admin/auth/login`; partner gate also honors a valid CRM session.

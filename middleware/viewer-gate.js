@@ -207,6 +207,18 @@ function gate(req, res, next) {
     return next();
   }
 
+  // A logged-in admin/editor/viewer (CRM auth) should be able to view the
+  // partner dashboard without a separate partner login. Honor a valid admin
+  // session cookie here too.
+  try {
+    const { getSessionFromReq } = require('../lib/auth');
+    const adminSession = getSessionFromReq(req);
+    if (adminSession && ['admin', 'editor', 'viewer'].includes(adminSession.user.role)) {
+      req.viewer = { username: adminSession.user.email };
+      return next();
+    }
+  } catch (_) { /* lib/auth unavailable — fall through to partner gate */ }
+
   // If they're asking for an API endpoint, return 401 JSON so the SPA
   // can react (rather than serving HTML into a fetch).
   if (req.path.startsWith('/api/')) {
