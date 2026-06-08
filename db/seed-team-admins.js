@@ -30,23 +30,34 @@ module.exports = function seedTeamAdmins(db) {
     password = undefined;
   }
 
-  const findStmt    = db.prepare('SELECT id FROM users WHERE email = ?');
+  const findStmt    = db.prepare('SELECT id, password_hash FROM users WHERE email = ?');
   const insertStmt  = db.prepare(
     `INSERT INTO users (id,email,name,password_hash,role,active) VALUES (?,?,?,?, 'admin', 1)`
   );
   const promoteStmt = db.prepare(
     `UPDATE users SET role='admin', active=1, updated_at=CURRENT_TIMESTAMP WHERE id=?`
   );
+  const setPwStmt   = db.prepare(
+    `UPDATE users SET password_hash=?, role='admin', active=1, updated_at=CURRENT_TIMESTAMP WHERE id=?`
+  );
 
-  let created = 0, ensured = 0, skipped = 0;
+  let created = 0, ensured = 0, reset = 0, skipped = 0;
   for (const { email, name } of TEAM) {
     const key = email.toLowerCase();
     const existing = findStmt.get(key);
     if (existing) {
-      // Already present — guarantee admin + active, but never overwrite a
-      // password the user may have changed since first provisioning.
-      promoteStmt.run(existing.id);
-      ensured++;
+      // These are shared review accounts defined entirely by this seed, so the
+      // shared password must always work — including on production's persistent
+      // DB where an older account may carry a stale password. Reset only when it
+      // doesn't already match, so the operation stays idempotent (no rehash on
+      // every boot). When no password is configured, just guarantee admin+active.
+      if (password && !bcrypt.compareSync(password, existing.password_hash || '')) {
+        setPwStmt.run(bcrypt.hashSync(password, 10), existing.id);
+        reset++;
+      } else {
+        promoteStmt.run(existing.id);
+        ensured++;
+      }
       continue;
     }
     if (!password) {
@@ -63,7 +74,9 @@ module.exports = function seedTeamAdmins(db) {
       `TEAM_ADMIN_PASSWORD secret so they can be created.`
     );
   }
-  if (created > 0 || ensured > 0) {
-    console.log(`👥 Team admins ensured (created ${created}, verified ${ensured}).`);
+  if (created > 0 || ensured > 0 || reset > 0) {
+    console.log(
+      `👥 Team admins ensured (created ${created}, password-reset ${reset}, verified ${ensured}).`
+    );
   }
 };

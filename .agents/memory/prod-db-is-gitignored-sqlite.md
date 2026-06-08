@@ -27,6 +27,16 @@ a default account. Follow this: seed scripts hardcode only non-secret data
 Team-admin seed lives in `db/seed-team-admins.js`, wired in `server.js` after
 `admin-schema`.
 
+**Production DB PERSISTS across deploys** (deploy log: "Database already seeded
+— preserving live edits"). So a fresh deploy does NOT wipe it. Consequence: a
+seed that only creates-if-missing and never touches existing rows cannot fix
+stale data already in prod. Example failure: team accounts existed in prod with
+an old password; a "don't overwrite passwords" seed left them un-loggable
+(deploy log "created 0, verified 6"). For seed-defined shared accounts, the seed
+must ENFORCE the intended state — e.g. reset the password when it doesn't match
+(use bcrypt.compareSync to stay idempotent / avoid rehash every boot).
+
 **Why:** discovered when manually-created CRM admins didn't appear on the
-published site — the gitignored SQLite + fresh-seed-on-boot model is the root
-cause, and it recurs for any "copy this data to production" request.
+published site, then again when persistent prod rows carried stale passwords —
+the gitignored SQLite + persistent-prod-disk model recurs for any "copy this
+data to production" request.
