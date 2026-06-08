@@ -1,0 +1,60 @@
+'use strict';
+
+const bcrypt = require('bcryptjs');
+const crypto = require('crypto');
+
+// Shared-access reviewers who should always exist as admins in every
+// environment — including fresh production deploys, where the SQLite database
+// is rebuilt from scratch on boot (db/cagliari.db is gitignored and never
+// ships with the deploy). Emails and names are not secret. The shared password
+// is read from the TEAM_ADMIN_PASSWORD secret so no credential is committed to
+// the repo, mirroring the bootstrap-admin convention (no hardcoded passwords).
+const TEAM = [
+  { email: 'alex.howe@dais.co',         name: 'Alex Howe' },
+  { email: 'ryan.rumana@dais.co',       name: 'Ryan Rumana' },
+  { email: 'skylar.wapato@dais.co',     name: 'Skylar Wapato' },
+  { email: 'tobias.cain@dais.co',       name: 'Tobias Cain' },
+  { email: 'ryan.johnson@dais.co',      name: 'Ryan Johnson' },
+  { email: 'vyom.gupta@onegameinc.com', name: 'Vyom Gupta' },
+];
+
+module.exports = function seedTeamAdmins(db) {
+  const password = process.env.TEAM_ADMIN_PASSWORD;
+
+  const findStmt    = db.prepare('SELECT id FROM users WHERE email = ?');
+  const insertStmt  = db.prepare(
+    `INSERT INTO users (id,email,name,password_hash,role,active) VALUES (?,?,?,?, 'admin', 1)`
+  );
+  const promoteStmt = db.prepare(
+    `UPDATE users SET role='admin', active=1, updated_at=CURRENT_TIMESTAMP WHERE id=?`
+  );
+
+  let created = 0, ensured = 0, skipped = 0;
+  for (const { email, name } of TEAM) {
+    const key = email.toLowerCase();
+    const existing = findStmt.get(key);
+    if (existing) {
+      // Already present — guarantee admin + active, but never overwrite a
+      // password the user may have changed since first provisioning.
+      promoteStmt.run(existing.id);
+      ensured++;
+      continue;
+    }
+    if (!password) {
+      skipped++;
+      continue; // cannot create an account without a password
+    }
+    insertStmt.run(crypto.randomUUID(), key, name, bcrypt.hashSync(password, 10));
+    created++;
+  }
+
+  if (skipped > 0) {
+    console.log(
+      `⚠️  Team admin seed: ${skipped} account(s) not provisioned — set the ` +
+      `TEAM_ADMIN_PASSWORD secret so they can be created.`
+    );
+  }
+  if (created > 0 || ensured > 0) {
+    console.log(`👥 Team admins ensured (created ${created}, verified ${ensured}).`);
+  }
+};

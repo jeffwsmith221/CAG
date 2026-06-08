@@ -13,6 +13,7 @@ const path       = require('path');
 
 const db = require('./db/database');
 require('./db/admin-schema')(db);
+require('./db/seed-team-admins')(db);
 require('./db/agents-schema')(db);
 require('./db/sync-schema')(db);
 require('./db/players-schema')(db);
