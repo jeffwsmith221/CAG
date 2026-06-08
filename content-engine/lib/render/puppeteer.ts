@@ -474,3 +474,113 @@ export async function renderRegisteredTemplate(
     batchId: input.batchId,
   };
 }
+
+export interface BatchRenderResult {
+  templateId: string;
+  platform?: string;
+  width?: number;
+  height?: number | null;
+  publicPath?: string;
+  error?: string;
+}
+
+/**
+ * Render many registered templates inside a SINGLE shared browser instance.
+ * Used by the cross-platform preview so a content set can be rasterised across
+ * every platform template at once without paying the browser-launch cost per
+ * template. Failures are captured per-template so one bad template doesn't
+ * abort the whole batch.
+ */
+export async function renderRegisteredTemplatesBatch(
+  inputs: RenderTemplateInput[],
+): Promise<BatchRenderResult[]> {
+  const results: BatchRenderResult[] = [];
+  let browser: Browser | null = null;
+  try {
+    browser = await puppeteer.launch({
+      headless: true,
+      executablePath: resolveChromiumExecutable(),
+      args: [
+        "--no-sandbox",
+        "--disable-setuid-sandbox",
+        "--disable-dev-shm-usage",
+        "--disable-gpu",
+        "--font-render-hinting=medium",
+      ],
+    });
+
+    for (const input of inputs) {
+      const entry = TEMPLATE_REGISTRY[input.templateId];
+      if (!entry) {
+        results.push({ templateId: input.templateId, error: "unknown template" });
+        continue;
+      }
+      const dims = PLATFORM_DIMENSIONS[entry.platform];
+      const root = input.projectRoot ?? DEFAULT_ROOT;
+      try {
+        const templatePath = path.join(root, "templates", entry.folder, `${entry.file}.html`);
+        const merged: Record<string, unknown> = {
+          LANGUAGE: input.language,
+          CLUB_LOGO_URL: "/assets/CAG-01.png",
+          ...input.variables,
+        };
+        if (merged.HEADLINE_SIZE === undefined || merged.HEADLINE_SIZE === null) {
+          merged.HEADLINE_SIZE = autoHeadlineSize(String(merged.HEADLINE ?? ""), entry.headline);
+        }
+        const resolved = resolveAssetUrls(merged, root) as Record<string, unknown>;
+
+        const source = await fs.readFile(templatePath, "utf8");
+        const html = Handlebars.compile(source, { noEscape: false })(resolved);
+
+        const outputPath = path.join(
+          root, "public", "generated", input.batchId, entry.folder, input.language, `${entry.file}.png`,
+        );
+        await fs.mkdir(path.dirname(outputPath), { recursive: true });
+
+        const page = await browser.newPage();
+        try {
+          await page.setViewport({
+            width: dims.width,
+            height: dims.height ?? 800,
+            deviceScaleFactor: 2,
+          });
+          await page.setContent(html, { waitUntil: "load", timeout: 30_000 });
+          try {
+            await page.waitForNetworkIdle({ idleTime: 300, timeout: 15_000 });
+          } catch {
+            // Soft-fail on slow/blocked assets.
+          }
+          try {
+            await page.evaluate(async () => (document as any).fonts && (document as any).fonts.ready);
+          } catch {
+            // fonts API unavailable.
+          }
+          const fluid = dims.fluidHeight ?? false;
+          const clip = fluid ? undefined : { x: 0, y: 0, width: dims.width, height: dims.height as number };
+          await page.screenshot({ path: outputPath, type: "png", omitBackground: false, fullPage: fluid, clip });
+        } finally {
+          await page.close().catch(() => {});
+        }
+
+        results.push({
+          templateId: input.templateId,
+          platform: entry.platform,
+          width: dims.width,
+          height: dims.height,
+          publicPath: `/generated/${input.batchId}/${entry.folder}/${input.language}/${entry.file}.png`,
+        });
+      } catch (e) {
+        results.push({ templateId: input.templateId, error: (e as Error).message });
+      }
+    }
+    return results;
+  } finally {
+    if (browser) {
+      try {
+        await browser.close();
+      } catch {
+        // Ignore close errors.
+      }
+    }
+  }
+}

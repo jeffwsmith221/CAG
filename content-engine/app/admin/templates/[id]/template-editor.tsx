@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { CodeEditor } from "@/components/code-editor";
 
 interface VariableSpec {
   key: string;
@@ -25,9 +27,22 @@ interface TemplateDetail {
   sampleLanguage: "en" | "it";
 }
 
+const COMPLEX_TYPES = new Set(["array", "object", "json"]);
+
+function isComplexType(type?: string): boolean {
+  return COMPLEX_TYPES.has((type ?? "").toLowerCase());
+}
+
+/** Auto-derived fields (e.g. HEADLINE_SIZE) shouldn't be hand-edited. */
+function isAutoField(key: string): boolean {
+  return key.endsWith("_SIZE");
+}
+
 export function TemplateEditor({ templateId }: { templateId: string }) {
   const [detail, setDetail] = useState<TemplateDetail | null>(null);
   const [html, setHtml] = useState<string>("");
+  const [values, setValues] = useState<Record<string, string>>({});
+  const [language, setLanguage] = useState<"en" | "it">("en");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -44,8 +59,29 @@ export function TemplateEditor({ templateId }: { templateId: string }) {
       const res = await fetch(`/ce/api/templates/${apiId}`);
       const body = await res.json();
       if (!res.ok || !body?.success) throw new Error(body?.error?.message || "Failed to load");
-      setDetail(body.data);
-      setHtml(body.data.html);
+      const data: TemplateDetail = body.data;
+      setDetail(data);
+      setHtml(data.html);
+      setLanguage(data.sampleLanguage ?? "en");
+
+      // Seed the editable values panel from the template's sample payload (and
+      // any declared defaults). Complex values (arrays/objects) are surfaced as
+      // editable JSON text.
+      const fields = data.variables.length
+        ? data.variables.map((v) => v.key)
+        : data.tokens;
+      const init: Record<string, string> = {};
+      for (const key of Array.from(new Set(fields))) {
+        const raw = data.sample[key];
+        if (raw === undefined || raw === null) {
+          init[key] = "";
+        } else if (typeof raw === "object") {
+          init[key] = JSON.stringify(raw, null, 2);
+        } else {
+          init[key] = String(raw);
+        }
+      }
+      setValues(init);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -56,6 +92,38 @@ export function TemplateEditor({ templateId }: { templateId: string }) {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Build the variables payload for the server render from the editable panel,
+  // coercing types so numbers/booleans/JSON arrive in the right shape.
+  const buildVariables = useCallback((): Record<string, unknown> => {
+    if (!detail) return {};
+    const specByKey = new Map(detail.variables.map((v) => [v.key, v]));
+    const out: Record<string, unknown> = {};
+    for (const [key, raw] of Object.entries(values)) {
+      if (isAutoField(key)) continue;
+      if (raw === "") continue; // let the server fall back to the sample
+      const spec = specByKey.get(key);
+      const type = (spec?.type ?? "").toLowerCase();
+      const trimmed = raw.trim();
+      if (type === "number") {
+        const n = Number(trimmed);
+        out[key] = Number.isFinite(n) ? n : trimmed;
+      } else if (type === "boolean") {
+        // Only coerce recognised boolean literals; otherwise pass through so a
+        // typo doesn't silently become `false`.
+        out[key] = trimmed === "true" || trimmed === "false" ? trimmed === "true" : raw;
+      } else if (isComplexType(type) || trimmed.startsWith("[") || trimmed.startsWith("{")) {
+        try {
+          out[key] = JSON.parse(trimmed);
+        } catch {
+          out[key] = raw;
+        }
+      } else {
+        out[key] = raw;
+      }
+    }
+    return out;
+  }, [detail, values]);
 
   const save = async () => {
     setSaving(true);
@@ -84,7 +152,7 @@ export function TemplateEditor({ templateId }: { templateId: string }) {
       const res = await fetch(`/ce/api/templates/${apiId}/test-render`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ html }),
+        body: JSON.stringify({ html, variables: buildVariables(), language }),
       });
       const body = await res.json();
       if (!res.ok || !body?.success) throw new Error(body?.error?.message || "Render failed");
@@ -97,41 +165,42 @@ export function TemplateEditor({ templateId }: { templateId: string }) {
     }
   };
 
-  // Live HTML preview: render the in-editor source into an iframe via srcdoc.
-  // This is a structural preview only — Puppeteer is the source of truth for
-  // pixel-perfect output, surfaced via the "Test render" button.
+  // Editing the HTML or the content values makes the last server render stale,
+  // so we drop it and fall back to the live (approximate) preview.
+  const onHtmlChange = (next: string) => {
+    setHtml(next);
+    if (preview) setPreview(null);
+  };
+  const onValueChange = (key: string, next: string) => {
+    setValues((v) => ({ ...v, [key]: next }));
+    if (preview) setPreview(null);
+  };
+
+  // Live HTML preview: substitute the editable values into the source and strip
+  // Handlebars block helpers so the iframe shows a clean structural preview.
+  // Puppeteer ("Test render") remains the pixel-perfect source of truth.
   const livePreviewSrcDoc = useMemo(() => {
     if (!detail) return "";
-    // Structural preview: substitute every `{{TOKEN}}` with a sensible
-    // placeholder so the iframe doesn't issue 404s for raw Handlebars tokens
-    // (e.g. `<img src="{{HERO_IMAGE_URL}}">`). Pixel-perfect output still
-    // comes from the "Test render" Puppeteer path.
-    const placeholders: Record<string, string> = {
+    const fallbacks: Record<string, string> = {
       CLUB_LOGO_URL: "/assets/CAG-01.png",
       HERO_IMAGE_URL: "https://placehold.co/1080x1080/0a0a0a/ffffff/png?text=HERO",
-      SPONSOR_LOGO: "https://placehold.co/240x80/0a0a0a/ffffff/png?text=SPONSOR",
-      PLAYER_PHOTO_URL: "https://placehold.co/1080x1080/0a0a0a/ffffff/png?text=PLAYER",
-      HEADLINE: "Headline goes here",
-      SUBHEADLINE: "Subheadline goes here",
-      BODY_HTML: "<p>Body content</p>",
-      BODY_TEXT: "Body text",
-      CTA: "Find out more",
-      CTA_TEXT: "Find out more",
-      CTA_URL: "#",
-      HOOK_TEXT: "Hook text",
-      PLAYER_NAME: "Player Name",
-      PRODUCT_NAME: "Product Name",
-      PRICE: "€49,90",
-      SUBJECT: "Subject line",
-      PREHEADER: "Preheader text",
-      STATS: "—",
-      HEADLINE_CN: "标题示例",
+      LANGUAGE: language,
       HEADLINE_SIZE: "64px",
     };
-    return html.replace(/\{\{\s*([A-Z0-9_]+)\s*\}\}/g, (full, key) =>
-      placeholders[key] ?? full,
-    );
-  }, [html, detail]);
+    return html
+      // Drop block helpers ({{#if}}, {{/if}}, {{#each}}, {{else}}) for a cleaner
+      // structural preview — they can't be evaluated client-side.
+      .replace(/\{\{\s*[#/][^}]*\}\}/g, "")
+      .replace(/\{\{\s*else\s*\}\}/g, "")
+      // Substitute remaining simple tokens with the user's values (or fallbacks).
+      .replace(/\{\{\s*([A-Za-z0-9_.]+)\s*\}\}/g, (full, key: string) => {
+        const v = values[key];
+        if (v !== undefined && v.trim() !== "" && !v.trim().startsWith("[") && !v.trim().startsWith("{")) {
+          return v;
+        }
+        return fallbacks[key] ?? "";
+      });
+  }, [html, values, detail, language]);
 
   if (loading) {
     return <div className="rounded-lg border border-white/10 bg-[#161620] p-10 text-center text-sm text-white/50">Loading template…</div>;
@@ -139,6 +208,10 @@ export function TemplateEditor({ templateId }: { templateId: string }) {
   if (!detail) {
     return <div className="text-sm text-red-300">{error || "Template not found"}</div>;
   }
+
+  const editableVars: VariableSpec[] = detail.variables.length
+    ? detail.variables
+    : detail.tokens.map((t) => ({ key: t }));
 
   return (
     <>
@@ -154,9 +227,30 @@ export function TemplateEditor({ templateId }: { templateId: string }) {
             <span>{detail.width}×{detail.height ?? "auto"}</span>
             <span>·</span>
             <span>{detail.variables.length} variables</span>
+            <span>·</span>
+            <Link href="/admin/templates/preview" className="text-amber-300/80 hover:text-amber-300">
+              Cross-platform preview ↗
+            </Link>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex overflow-hidden rounded-md border border-white/10">
+            {(["en", "it"] as const).map((l) => (
+              <button
+                key={l}
+                type="button"
+                onClick={() => {
+                  setLanguage(l);
+                  if (preview) setPreview(null);
+                }}
+                className={`px-2.5 py-1.5 text-[11px] font-semibold uppercase ${
+                  language === l ? "bg-white/15 text-white" : "bg-transparent text-white/50"
+                }`}
+              >
+                {l}
+              </button>
+            ))}
+          </div>
           <button
             type="button"
             onClick={testRender}
@@ -182,23 +276,20 @@ export function TemplateEditor({ templateId }: { templateId: string }) {
         </div>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_280px]">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_300px]">
         <section className="rounded-lg border border-white/10 bg-[#0F0F13]">
           <div className="border-b border-white/10 px-3 py-2 text-[10px] font-medium uppercase tracking-wider text-white/50">
             HTML
           </div>
-          <textarea
-            value={html}
-            onChange={(e) => setHtml(e.target.value)}
-            spellCheck={false}
-            className="block h-[60vh] w-full resize-none bg-transparent p-3 font-mono text-[12px] leading-relaxed text-white/90 outline-none"
-          />
+          <div className="h-[60vh] overflow-auto">
+            <CodeEditor value={html} onChange={onHtmlChange} minHeight="60vh" />
+          </div>
         </section>
 
         <section className="rounded-lg border border-white/10 bg-white">
           <div className="flex items-center justify-between border-b border-white/10 bg-[#161620] px-3 py-2">
             <div className="text-[10px] font-medium uppercase tracking-wider text-white/50">
-              {preview ? "Test render" : "Live preview"}
+              {preview ? "Test render (exact)" : "Live preview (approx)"}
             </div>
             {renderInfo && <div className="text-[10px] text-white/40">{renderInfo}</div>}
           </div>
@@ -218,30 +309,67 @@ export function TemplateEditor({ templateId }: { templateId: string }) {
         </section>
 
         <aside className="rounded-lg border border-white/10 bg-[#161620] p-3 lg:max-h-[60vh] lg:overflow-y-auto">
-          <div className="text-[10px] font-medium uppercase tracking-wider text-white/50">
-            Variables
+          <div className="flex items-center justify-between">
+            <div className="text-[10px] font-medium uppercase tracking-wider text-white/50">
+              Content values
+            </div>
+            <button
+              type="button"
+              onClick={() => void load()}
+              className="text-[10px] text-white/40 hover:text-white/70"
+            >
+              Reset
+            </button>
           </div>
-          <ul className="mt-2 space-y-2">
-            {(detail.variables.length ? detail.variables : detail.tokens.map((t) => ({ key: t }))).map((v: VariableSpec, i) => (
-              <li key={`${v.key}-${i}`} className="rounded border border-white/5 bg-[#0F0F13] p-2">
-                <div className="flex items-center gap-1.5">
-                  <code className="text-[11px] font-semibold text-emerald-300">{`{{${v.key}}}`}</code>
-                  {v.required && (
-                    <span className="rounded bg-red-500/20 px-1 text-[8px] uppercase tracking-wider text-red-300">
-                      req
-                    </span>
+          <p className="mt-1 text-[10px] leading-snug text-white/40">
+            Type real content, then hit Test render to see it exactly.
+          </p>
+          <ul className="mt-3 space-y-3">
+            {editableVars.map((v, i) => {
+              const auto = isAutoField(v.key);
+              const complex = isComplexType(v.type) || (values[v.key]?.trim().startsWith("[") ?? false) || (values[v.key]?.trim().startsWith("{") ?? false);
+              return (
+                <li key={`${v.key}-${i}`}>
+                  <div className="mb-1 flex items-center gap-1.5">
+                    <code className="text-[11px] font-semibold text-emerald-300">{v.key}</code>
+                    {v.required && (
+                      <span className="rounded bg-red-500/20 px-1 text-[8px] uppercase tracking-wider text-red-300">
+                        req
+                      </span>
+                    )}
+                    {v.type && (
+                      <span className="ml-auto text-[9px] uppercase tracking-wider text-white/40">
+                        {v.type}
+                      </span>
+                    )}
+                  </div>
+                  {auto ? (
+                    <div className="rounded border border-white/5 bg-[#0F0F13] px-2 py-1.5 text-[10px] italic text-white/30">
+                      auto-calculated
+                    </div>
+                  ) : complex ? (
+                    <textarea
+                      value={values[v.key] ?? ""}
+                      onChange={(e) => onValueChange(v.key, e.target.value)}
+                      rows={4}
+                      spellCheck={false}
+                      className="w-full rounded border border-white/10 bg-[#0F0F13] px-2 py-1.5 font-mono text-[10px] text-white/90 outline-none focus:border-white/30"
+                    />
+                  ) : (
+                    <input
+                      type="text"
+                      value={values[v.key] ?? ""}
+                      onChange={(e) => onValueChange(v.key, e.target.value)}
+                      placeholder="(uses sample)"
+                      className="w-full rounded border border-white/10 bg-[#0F0F13] px-2 py-1.5 text-[11px] text-white/90 outline-none focus:border-white/30"
+                    />
                   )}
-                  {v.type && (
-                    <span className="ml-auto text-[9px] uppercase tracking-wider text-white/40">
-                      {v.type}
-                    </span>
+                  {v.description && (
+                    <p className="mt-1 text-[10px] leading-snug text-white/40">{v.description}</p>
                   )}
-                </div>
-                {v.description && (
-                  <p className="mt-1 text-[11px] leading-snug text-white/60">{v.description}</p>
-                )}
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ul>
         </aside>
       </div>
