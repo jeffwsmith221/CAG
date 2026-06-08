@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useLocale } from "@/lib/i18n/useLocale";
+import { assetUrl } from "@/lib/asset-url";
 
 interface ScheduleItem {
   id: string;
@@ -633,7 +634,7 @@ function ItemDrawer({
         {item.imagePath ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={item.imagePath}
+            src={assetUrl(item.imagePath)}
             alt=""
             className="mb-4 max-h-72 w-full rounded-md object-contain bg-black/40"
           />

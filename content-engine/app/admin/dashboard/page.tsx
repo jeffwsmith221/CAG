@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { AdminShell } from "@/components/admin/shell";
+import { assetUrl } from "@/lib/asset-url";
 import { DashboardActions } from "./dashboard-actions";
 
 export const dynamic = "force-dynamic";
@@ -92,7 +93,7 @@ export default async function DashboardPage() {
                             // eslint-disable-next-line @next/next/no-img-element
                             <img
                               key={i}
-                              src={it.imagePath}
+                              src={assetUrl(it.imagePath)}
                               alt=""
                               className="aspect-square w-full object-cover"
                             />
