@@ -1,0 +1,14 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "EZP6i2CI7Vyd-zs1OSFbx"
+uri = "file://presentation/Cagliari-Dashboard-Demo-Guide.md"
+type = "text"
+title = "Demo Guide (Markdown)"
+
+[[outputs]]
+id = "ZEBxx5fnzvv_Pv1Z1zRpo"
+uri = "file://presentation/Cagliari-Dashboard-Demo-Guide.docx"
+type = "word_document"
+title = "Demo Guide (Word)"
