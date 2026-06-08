@@ -22,6 +22,21 @@ description: Puppeteer rendering gotchas for the Cagliari Content Engine templat
   `SAMPLE_VARIABLES[id]` + overrides, so custom-content previews don't need a new
   endpoint — only cross-template batch rendering did.
 
+## Puppeteer asset loading — use data: URIs, not file://
+
+- Renders go through `page.setContent(html)`, which gives the document an
+  `about:blank` origin. Chromium BLOCKS `file://` subresources from a non-file
+  origin, so any `file://` image URL silently renders as a broken-image icon
+  (logos, crests, hero images all blank). This was a pre-existing bug.
+  **Fix:** inline local `public/` assets as base64 `data:` URIs (read file →
+  `data:<mime>;base64,...`). `resolveAssetUrls()` in `lib/render/puppeteer.ts`
+  is the shared resolver; every render path (registry render, batch, and the
+  editor `test-render` route) must run variables through it. Never reintroduce
+  `file://` rewriting.
+- The resolver reads files from `public/` based on variable values that can come
+  from request input, so it guards against `../` path traversal (resolved path
+  must stay under `<root>/public`). Keep that guard if you touch it.
+
 ## Debugging gotchas
 
 - The CE Next app runs under basePath `/ce` (port 3000). Content-item thumbnails

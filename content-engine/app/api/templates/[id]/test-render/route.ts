@@ -7,6 +7,7 @@ import {
   TEMPLATE_REGISTRY,
   PLATFORM_DIMENSIONS,
   renderTemplateToPNG,
+  resolveAssetUrls,
 } from "@/lib/render/puppeteer";
 import { SAMPLE_VARIABLES, sampleLanguageFor } from "@/lib/templates/samples";
 
@@ -34,19 +35,20 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 
   const projectRoot = process.cwd();
   const language = body.language === "it" ? "it" : body.language === "en" ? "en" : sampleLanguageFor(id);
-  const variables: Record<string, unknown> = {
+  const rawVariables: Record<string, unknown> = {
     LANGUAGE: language,
-    CLUB_LOGO_URL: `file://${path.join(projectRoot, "public", "assets", "CAG-01.png")}`,
+    CLUB_LOGO_URL: "/assets/CAG-01.png",
     ...(SAMPLE_VARIABLES[id] ?? {}),
     ...(body.variables ?? {}),
   };
 
-  // Rewrite /-rooted asset URLs to absolute file:// URLs so Puppeteer can load them.
-  for (const [k, v] of Object.entries(variables)) {
-    if (typeof v === "string" && v.startsWith("/") && !v.startsWith("//")) {
-      variables[k] = `file://${path.join(projectRoot, "public", v.replace(/^\//, ""))}`;
-    }
-  }
+  // Inline /-rooted asset URLs as base64 data: URIs. Puppeteer renders via
+  // setContent() (about:blank origin), where Chromium blocks file:// subresources
+  // — data: URIs load regardless of origin.
+  const variables = (await resolveAssetUrls(
+    rawVariables,
+    projectRoot,
+  )) as Record<string, unknown>;
 
   // If caller passed inline HTML, render that; otherwise render the on-disk file.
   let templatePath: string;

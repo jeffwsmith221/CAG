@@ -278,29 +278,66 @@ export function autoHeadlineSize(
   return shortSize;
 }
 
+const ASSET_MIME_TYPES: Record<string, string> = {
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".gif": "image/gif",
+  ".webp": "image/webp",
+  ".avif": "image/avif",
+  ".ico": "image/x-icon",
+};
+
 /**
  * Resolve sample-asset style absolute paths ("/sample-assets/foo.svg",
- * "/assets/CAG-01.png") to file:// URLs rooted at content-engine/public so
- * Puppeteer can load them via setContent.
+ * "/assets/CAG-01.png") into base64 `data:` URIs by reading the file from
+ * content-engine/public.
+ *
+ * We embed the bytes directly rather than emitting `file://` URLs because
+ * Puppeteer loads templates via `page.setContent()`, which gives the document
+ * an `about:blank` origin. Chromium blocks `file://` subresources from a
+ * non-file origin, so `file://` image URLs silently fail to load and render as
+ * broken images. `data:` URIs sidestep the origin check entirely.
+ *
+ * Only known image extensions are inlined. Unknown/missing files are left as
+ * their original string so the failure is visible rather than crashing the
+ * whole render.
  */
-function resolveAssetUrls(
+export async function resolveAssetUrls(
   value: unknown,
   projectRoot: string,
-): unknown {
+): Promise<unknown> {
   if (typeof value === "string") {
     if (value.startsWith("/") && !value.startsWith("//")) {
-      const abs = path.join(projectRoot, "public", value.replace(/^\//, ""));
-      return `file://${abs}`;
+      const ext = path.extname(value).toLowerCase();
+      const mime = ASSET_MIME_TYPES[ext];
+      if (!mime) return value;
+      // Resolve against public/ and reject anything that escapes it (path
+      // traversal via "../"), since variable values can come from request input.
+      const publicDir = path.resolve(projectRoot, "public");
+      const abs = path.resolve(publicDir, value.replace(/^\//, ""));
+      if (abs !== publicDir && !abs.startsWith(publicDir + path.sep)) {
+        return value;
+      }
+      try {
+        const buf = await fs.readFile(abs);
+        return `data:${mime};base64,${buf.toString("base64")}`;
+      } catch {
+        // Missing asset: keep the original path so it's a visible broken link
+        // rather than a hard render failure.
+        return value;
+      }
     }
     return value;
   }
   if (Array.isArray(value)) {
-    return value.map((v) => resolveAssetUrls(v, projectRoot));
+    return Promise.all(value.map((v) => resolveAssetUrls(v, projectRoot)));
   }
   if (value && typeof value === "object") {
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-      out[k] = resolveAssetUrls(v, projectRoot);
+      out[k] = await resolveAssetUrls(v, projectRoot);
     }
     return out;
   }
@@ -439,7 +476,7 @@ export async function renderRegisteredTemplate(
       entry.headline,
     );
   }
-  const resolved = resolveAssetUrls(merged, root) as Record<string, unknown>;
+  const resolved = (await resolveAssetUrls(merged, root)) as Record<string, unknown>;
 
   // Deterministic output path: public/generated/{batchId}/{platformDir}/{language}/{templateName}.png
   const outputPath = path.join(
@@ -527,7 +564,7 @@ export async function renderRegisteredTemplatesBatch(
         if (merged.HEADLINE_SIZE === undefined || merged.HEADLINE_SIZE === null) {
           merged.HEADLINE_SIZE = autoHeadlineSize(String(merged.HEADLINE ?? ""), entry.headline);
         }
-        const resolved = resolveAssetUrls(merged, root) as Record<string, unknown>;
+        const resolved = (await resolveAssetUrls(merged, root)) as Record<string, unknown>;
 
         const source = await fs.readFile(templatePath, "utf8");
         const html = Handlebars.compile(source, { noEscape: false })(resolved);
