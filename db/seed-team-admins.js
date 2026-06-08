@@ -19,7 +19,16 @@ const TEAM = [
 ];
 
 module.exports = function seedTeamAdmins(db) {
-  const password = process.env.TEAM_ADMIN_PASSWORD;
+  let password = process.env.TEAM_ADMIN_PASSWORD;
+  // Match the bootstrap-admin policy (8+ chars). Warn and skip creation rather
+  // than throwing, so a misconfigured secret can never crash startup.
+  if (password && password.length < 8) {
+    console.log(
+      '⚠️  Team admin seed: TEAM_ADMIN_PASSWORD is shorter than 8 characters — ' +
+      'ignoring it and not creating new accounts.'
+    );
+    password = undefined;
+  }
 
   const findStmt    = db.prepare('SELECT id FROM users WHERE email = ?');
   const insertStmt  = db.prepare(
