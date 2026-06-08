@@ -232,41 +232,84 @@ function gate(req, res, next) {
      .send(loginPageHtml('', req.originalUrl || '/'));
 }
 
-function loginHandler(req, res) {
+async function loginHandler(req, res) {
+  const ip       = req.ip || req.headers['x-forwarded-for'] || 'unknown';
   const username = String(req.body?.username || '').trim().toLowerCase();
   const password = String(req.body?.password || '');
   const redirect = String(req.body?.redirect || '/');
-  const expected = PARTNERS[username];
+  const safe = redirect.startsWith('/') && !redirect.startsWith('//') ? redirect : '/';
 
-  // Constant-time compare on the password to avoid leaking timing info.
+  // lib/auth provides the same per-IP brute-force throttle used by /admin.
+  let auth = null;
+  try { auth = require('../lib/auth'); } catch (_) { /* dev/edge: no throttle */ }
+
+  if (auth && !auth.checkLoginRateLimit(ip)) {
+    return res.status(429)
+      .set('Cache-Control', 'no-store')
+      .set('Content-Type', 'text/html; charset=utf-8')
+      .send(loginPageHtml('Too many attempts. Please wait a minute and try again.', redirect));
+  }
+
+  const fail = () => {
+    if (auth) auth.recordLoginAttempt(ip, username, false);
+    return res.status(401)
+      .set('Cache-Control', 'no-store')
+      .set('Content-Type', 'text/html; charset=utf-8')
+      .send(loginPageHtml('Invalid email or password.', redirect));
+  };
+
+  // 1) Hardcoded partner credentials (constant-time compare on the password).
+  const expected = PARTNERS[username];
   let ok = false;
   if (expected) {
     const a = Buffer.from(password);
     const b = Buffer.from(expected);
     ok = a.length === b.length && crypto.timingSafeEqual(a, b);
   }
-
-  if (!ok) {
-    return res.status(401)
-      .set('Cache-Control', 'no-store')
-      .set('Content-Type', 'text/html; charset=utf-8')
-      .send(loginPageHtml('Invalid email or password.', redirect));
+  if (ok) {
+    if (auth) auth.recordLoginAttempt(ip, username, true);
+    res.cookie(COOKIE_NAME, makeToken(username), {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: req.secure || req.headers['x-forwarded-proto'] === 'https',
+      maxAge: COOKIE_MAX_AGE_MS,
+      path: '/',
+    });
+    return res.redirect(safe);
   }
 
-  res.cookie(COOKIE_NAME, makeToken(username), {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: req.secure || req.headers['x-forwarded-proto'] === 'https',
-    maxAge: COOKIE_MAX_AGE_MS,
-    path: '/',
-  });
+  // 2) CRM users (admin/editor/viewer) may also log in at the public front
+  //    door. A successful match establishes a real CRM session, so the same
+  //    login lets them view this dashboard AND reach /admin without a second
+  //    sign-in (the gate above already honors a valid CRM session).
+  try {
+    const db = require('../db/database');
+    const { verifyPassword, createSession, setSessionCookie } = auth || require('../lib/auth');
+    const user = db.prepare('SELECT * FROM users WHERE email=? AND active=1').get(username);
+    if (user
+        && ['admin', 'editor', 'viewer'].includes(user.role)
+        && await verifyPassword(password, user.password_hash)) {
+      const sess = createSession(user, req);
+      setSessionCookie(res, sess.id);
+      try { db.prepare('UPDATE users SET last_login_at=CURRENT_TIMESTAMP WHERE id=?').run(user.id); } catch (_) {}
+      if (auth) auth.recordLoginAttempt(ip, username, true);
+      return res.redirect(safe);
+    }
+  } catch (_) { /* auth/db unavailable — fall through to the failure response */ }
 
-  const safe = redirect.startsWith('/') && !redirect.startsWith('//') ? redirect : '/';
-  res.redirect(safe);
+  return fail();
 }
 
 function logoutHandler(req, res) {
+  // Clear the partner cookie AND any CRM session — otherwise a CRM-authenticated
+  // user who "logs out" here would still pass the gate (it honors CRM sessions).
   res.clearCookie(COOKIE_NAME, { path: '/' });
+  try {
+    const { getSessionFromReq, destroySession, clearSessionCookie } = require('../lib/auth');
+    const s = getSessionFromReq(req);
+    if (s) destroySession(s.sid);
+    clearSessionCookie(res);
+  } catch (_) { /* lib/auth unavailable — partner cookie already cleared */ }
   res.redirect('/viewer-login');
 }
 
