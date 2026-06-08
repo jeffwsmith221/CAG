@@ -12,3 +12,9 @@ id = "ZEBxx5fnzvv_Pv1Z1zRpo"
 uri = "file://presentation/Cagliari-Dashboard-Demo-Guide.docx"
 type = "word_document"
 title = "Demo Guide (Word)"
+
+[[outputs]]
+id = "rwujE18FJVI8nSEZyrnmG"
+uri = "file://presentation/Cagliari-Feature-Status-QA-Report.md"
+type = "text"
+title = "Feature Status & QA Report (Markdown)"
