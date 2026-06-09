@@ -1,4 +1,11 @@
 import { PrismaClient } from "@prisma/client";
+import {
+  CONTENT_ACTIVITY_MAP,
+  activitiesByPillar,
+  type ContentActivity,
+  type ContentIntent,
+  type Pillar,
+} from "../lib/content/activityMap";
 
 const prisma = new PrismaClient();
 
@@ -165,6 +172,391 @@ const BUNDLES: Bundle[] = [
   },
 ];
 
+// ─── Activity → workflow automation ──────────────────────────────────────────
+//
+// Task #31: turn every activity in the content activity map into an automated
+// workflow with the correct trigger, cadence, and approval policy. The map
+// (lib/content/activityMap.ts) is the single source of truth — this builder
+// reads each activity and emits a runnable workflow graph that matches the
+// orchestrator's NodeType union exactly.
+
+type TriggerKind = "manual" | "scheduled" | "research" | "webhook";
+
+interface Automation {
+  /** Workflow.trigger column value. */
+  trigger: TriggerKind;
+  /** Trigger node type in the graph. */
+  triggerNode: "TriggerScheduled" | "TriggerResearch" | "TriggerWebhook" | "TriggerManual";
+  /** Cron expression (Europe/Rome) — null = not auto-scheduled. */
+  schedule: string | null;
+}
+
+/**
+ * Copy tone per editorial intent. Values must be members of ContentTone
+ * (lib/agents/brandVoice.ts): celebratory | hype | informative | commercial |
+ * respectful | playful.
+ */
+const TONE_BY_INTENT: Record<ContentIntent, string> = {
+  "fixture-announce": "hype",
+  "opponent-preview": "informative",
+  lineup: "informative",
+  "matchday-live": "hype",
+  result: "informative",
+  "player-ratings": "informative",
+  stat: "informative",
+  motm: "celebratory",
+  "post-match-quote": "respectful",
+  "matchday-email": "informative",
+  "player-spotlight": "celebratory",
+  milestone: "celebratory",
+  birthday: "celebratory",
+  signing: "celebratory",
+  "contract-renewal": "celebratory",
+  "player-of-month": "celebratory",
+  "status-update": "respectful",
+  "call-up": "celebratory",
+  membership: "commercial",
+  "ticket-onsale": "commercial",
+  hospitality: "commercial",
+  "kit-launch": "commercial",
+  sponsor: "commercial",
+  partner: "commercial",
+  "on-this-day": "respectful",
+  "academy-result": "informative",
+  "fan-feature": "playful",
+  newsletter: "informative",
+  community: "respectful",
+};
+
+/**
+ * Explicit cron schedules (Europe/Rome) for the scheduled / data-triggered
+ * activities. Times are spread across the week so the worker never fires a
+ * burst of heavy render jobs at the same minute.
+ */
+const CRON_BY_ACTIVITY: Record<string, string> = {
+  "player-spotlight": "0 10 * * 1", // Mon 10:00 — weekly rotation
+  "weekly-newsletter": "0 9 * * 5", // Fri 09:00 — weekly digest
+  "quote-of-week": "0 12 * * 3", // Wed 12:00 — quote of the week
+  "fan-feature": "0 17 * * 1", // Mon 17:00 — matchweek atmosphere
+  "china-market": "0 4 * * 2", // Tue 04:00 (Rome) — CN morning push
+  "on-this-day": "0 8 * * *", // daily 08:00 — heritage
+  "player-birthday": "0 8 * * *", // daily 08:00 — birthday check
+  "player-of-month": "0 11 1 * *", // 1st of month 11:00
+  "membership-campaign": "0 10 1 * *", // 1st of month 10:00 — campaign window
+  "stat-milestone": "30 9 * * *", // daily 09:30 — career data thresholds
+  "last-tickets-urgency": "0 14 * * *", // daily 14:00 — low inventory check
+};
+
+/** Default cron by cadence when an activity has no explicit override. */
+function defaultCron(cadence: ContentActivity["cadence"]): string {
+  switch (cadence) {
+    case "daily":
+      return "0 8 * * *";
+    case "weekly":
+      return "0 10 * * 1";
+    case "monthly":
+      return "0 11 1 * *";
+    case "seasonal":
+      return "0 10 1 * *";
+    case "calendar":
+      return "0 8 * * *";
+    case "data-trigger":
+      return "0 9 * * *";
+    default:
+      return "0 9 * * *";
+  }
+}
+
+/** Derive the trigger type + cron schedule for an activity from its cadence. */
+function automationFor(a: ContentActivity): Automation {
+  switch (a.cadence) {
+    case "weekly":
+    case "daily":
+    case "monthly":
+    case "seasonal":
+    case "calendar":
+      return {
+        trigger: "scheduled",
+        triggerNode: "TriggerScheduled",
+        schedule: CRON_BY_ACTIVITY[a.id] ?? defaultCron(a.cadence),
+      };
+    case "data-trigger":
+      // Data thresholds are surfaced by the research agent (player-stats /
+      // ecommerce-calendar fixtures), so these run on the research trigger and
+      // poll daily.
+      return {
+        trigger: "research",
+        triggerNode: "TriggerResearch",
+        schedule: CRON_BY_ACTIVITY[a.id] ?? defaultCron(a.cadence),
+      };
+    case "event":
+    case "live":
+    case "per-fixture":
+    default:
+      // Event / live / standalone per-fixture moments are kicked off by an
+      // external webhook (or run manually) — no fixed cadence.
+      return { trigger: "webhook", triggerNode: "TriggerWebhook", schedule: null };
+  }
+}
+
+/** Copy-agent language config from the activity's declared languages. */
+function copyLanguage(a: ContentActivity): "both" | "zh" {
+  // The copy agent generates EN+IT ("both"); Simplified Chinese activities run
+  // a dedicated CN pass. Mixed it/en/zh activities still ship EN+IT here (the
+  // China-market workflow covers the CN surface).
+  if (a.languages.length === 1 && a.languages[0] === "zh") return "zh";
+  return "both";
+}
+
+const PILLAR_LABEL: Record<Pillar, string> = {
+  matchday: "Matchday",
+  player: "Player",
+  commercial: "Commercial",
+  brand: "Brand",
+  crm: "CRM",
+};
+
+const CADENCE_LABEL: Record<ContentActivity["cadence"], string> = {
+  "per-fixture": "per fixture",
+  live: "live",
+  weekly: "weekly",
+  monthly: "monthly",
+  daily: "daily",
+  seasonal: "seasonal",
+  event: "event-triggered",
+  "data-trigger": "data-triggered",
+  calendar: "calendar-triggered",
+};
+
+const APPROVAL_LABEL = {
+  auto: "auto-publish",
+  review: "needs review",
+  legal: "needs legal sign-off",
+} as const;
+
+interface BuiltGraph {
+  nodes: unknown[];
+  edges: unknown[];
+}
+
+/**
+ * Build a single-stage activity workflow:
+ *
+ *   Trigger → CopyAgent → (per template: HTMLTemplate → PuppeteerRender)
+ *           → [ApprovalGate]            (review / legal)
+ *           → Scheduler(immediate) → Publish   (auto)
+ *
+ * Approval policy: `auto` activities flow straight through Scheduler → Publish
+ * (the publish stub fires inline). `review` / `legal` activities terminate at
+ * an ApprovalGate, which pauses the run (status awaiting_approval). Gated
+ * branches never reach a Scheduler, so they carry no `scheduledFor` and the
+ * schedule worker will not auto-publish them — a human must approve first.
+ */
+function buildActivityGraph(a: ContentActivity, autom: Automation): BuiltGraph {
+  const col = 280;
+  const rowGap = 160;
+  const nodes: unknown[] = [];
+  const edges: unknown[] = [];
+  const needsGate = a.approval !== "auto";
+  const lang = copyLanguage(a);
+
+  const triggerConfig: Record<string, unknown> =
+    autom.triggerNode === "TriggerResearch"
+      ? { topic: a.name }
+      : { concept: `${a.name} — ${a.trigger}` };
+
+  nodes.push({
+    id: "trigger",
+    type: autom.triggerNode,
+    position: { x: 0, y: 0 },
+    data: { label: a.trigger, config: triggerConfig },
+  });
+  nodes.push({
+    id: "copy",
+    type: "CopyAgent",
+    position: { x: col, y: 0 },
+    data: {
+      label: lang === "zh" ? "Copy (CN)" : "Copy EN+IT",
+      config: { language: lang, tone: TONE_BY_INTENT[a.intent], intent: a.intent },
+    },
+  });
+  edges.push({ id: "e-trigger-copy", source: "trigger", target: "copy" });
+
+  const renderIds: string[] = [];
+  a.templateIds.forEach((tpl, i) => {
+    const ty = `tpl${i}`;
+    const ry = `render${i}`;
+    const y = i * rowGap - ((a.templateIds.length - 1) * rowGap) / 2;
+    nodes.push({
+      id: ty,
+      type: "HTMLTemplate",
+      position: { x: col * 2, y },
+      data: { label: tpl, config: { templateId: tpl } },
+    });
+    nodes.push({
+      id: ry,
+      type: "PuppeteerRender",
+      position: { x: col * 3, y },
+      data: { label: "Render PNG", config: { deviceScale: 2 } },
+    });
+    edges.push({ id: `e-copy-${i}`, source: "copy", target: ty });
+    edges.push({ id: `e-tpl-${i}`, source: ty, target: ry });
+    renderIds.push(ry);
+  });
+
+  let x = col * 4;
+  let upstream = renderIds;
+  if (needsGate) {
+    nodes.push({
+      id: "gate",
+      type: "ApprovalGate",
+      position: { x, y: 0 },
+      data: { label: `Approval — ${APPROVAL_LABEL[a.approval]}` },
+    });
+    for (const r of renderIds) edges.push({ id: `e-${r}-gate`, source: r, target: "gate" });
+    upstream = ["gate"];
+    x += col;
+  } else {
+    nodes.push({
+      id: "scheduler",
+      type: "Scheduler",
+      position: { x, y: 0 },
+      data: { label: "Schedule", config: { mode: "immediate" } },
+    });
+    for (const r of renderIds) edges.push({ id: `e-${r}-sched`, source: r, target: "scheduler" });
+    upstream = ["scheduler"];
+    x += col;
+    nodes.push({
+      id: "publish",
+      type: "Publish",
+      position: { x, y: 0 },
+      data: { label: "Publish", config: {} },
+    });
+    for (const u of upstream) edges.push({ id: `e-${u}-publish`, source: u, target: "publish" });
+  }
+
+  return { nodes, edges };
+}
+
+function activityDescription(a: ContentActivity, autom: Automation): string {
+  const cron = autom.schedule ? ` (cron ${autom.schedule})` : "";
+  return [
+    `${PILLAR_LABEL[a.pillar]} • ${CADENCE_LABEL[a.cadence]} • ${APPROVAL_LABEL[a.approval]}.`,
+    `Trigger: ${a.trigger} → ${autom.trigger}${cron}.`,
+    `Channels: ${a.channels.join(", ")}.`,
+    `Renders ${a.templateIds.length} template(s): ${a.templateIds.join(", ")}.`,
+  ].join(" ");
+}
+
+// ─── Matchday sequence (connected, fixture-keyed) ────────────────────────────
+//
+// The whole matchday pillar runs as ONE connected workflow off a fixture date.
+// Each stage schedules itself relative to kickoff via an absolute timestamp
+// baked at seed time (kickoff = now + 7 days, standing in for the next live
+// fixture from data/research-fixtures/fixtures-results.json until a real feed
+// is wired). Auto stages end in a Scheduler so the schedule worker publishes
+// them when due; review stages end in an ApprovalGate so a human signs off the
+// post-match package before it goes out.
+
+/** Minutes relative to kickoff for each matchday stage. */
+const MATCHDAY_OFFSET_MIN: Record<string, number> = {
+  "fixture-announcement": -5 * 1440, // T-5d
+  "opponent-preview": -2 * 1440, // T-2d
+  "matchday-countdown": -180, // T-3h
+  "confirmed-lineup": -60, // T-1h
+  "kickoff-live": 0, // kickoff
+  "live-events": 25, // first-half event
+  "full-time-result": 115, // full time
+  "player-ratings": 175, // FT+1h
+  "stat-of-match": 235, // FT+2h
+  "man-of-the-match": 240, // FT+2h
+  "post-match-quotes": 295, // FT+3h
+  "matchday-email": 1440, // FT+~1d
+};
+
+function buildMatchdaySequence(kickoff: Date): BuiltGraph & { fixtureLabel: string } {
+  const fixtureLabel = "Cagliari vs Roma — Serie A (Unipol Domus)";
+  const col = 280;
+  const rowGap = 200;
+  const nodes: unknown[] = [];
+  const edges: unknown[] = [];
+
+  nodes.push({
+    id: "trigger",
+    type: "TriggerWebhook",
+    position: { x: 0, y: 0 },
+    data: {
+      label: "Fixture confirmed",
+      config: { concept: `${fixtureLabel} — kickoff ${kickoff.toISOString()}` },
+    },
+  });
+
+  const stages = activitiesByPillar("matchday");
+  stages.forEach((a, si) => {
+    const slug = a.id;
+    const baseY = si * rowGap - ((stages.length - 1) * rowGap) / 2;
+    const copyId = `${slug}-copy`;
+    const lang = copyLanguage(a);
+    nodes.push({
+      id: copyId,
+      type: "CopyAgent",
+      position: { x: col, y: baseY },
+      data: {
+        label: `${a.name} — copy`,
+        config: { language: lang, tone: TONE_BY_INTENT[a.intent], intent: a.intent },
+      },
+    });
+    edges.push({ id: `e-trigger-${slug}`, source: "trigger", target: copyId });
+
+    const renderIds: string[] = [];
+    a.templateIds.forEach((tpl, ti) => {
+      const ty = `${slug}-tpl${ti}`;
+      const ry = `${slug}-render${ti}`;
+      const y = baseY + ti * 60;
+      nodes.push({
+        id: ty,
+        type: "HTMLTemplate",
+        position: { x: col * 2, y },
+        data: { label: tpl, config: { templateId: tpl } },
+      });
+      nodes.push({
+        id: ry,
+        type: "PuppeteerRender",
+        position: { x: col * 3, y },
+        data: { label: "Render PNG", config: { deviceScale: 2 } },
+      });
+      edges.push({ id: `e-${slug}-copy-${ti}`, source: copyId, target: ty });
+      edges.push({ id: `e-${slug}-tpl-${ti}`, source: ty, target: ry });
+      renderIds.push(ry);
+    });
+
+    const offset = MATCHDAY_OFFSET_MIN[a.id] ?? 0;
+    const publishAt = new Date(kickoff.getTime() + offset * 60_000).toISOString();
+
+    if (a.approval === "auto") {
+      const schedId = `${slug}-sched`;
+      nodes.push({
+        id: schedId,
+        type: "Scheduler",
+        position: { x: col * 4, y: baseY },
+        data: { label: `Schedule @ ${publishAt}`, config: { mode: "schedule", at: publishAt } },
+      });
+      for (const r of renderIds) edges.push({ id: `e-${r}-sched`, source: r, target: schedId });
+    } else {
+      const gateId = `${slug}-gate`;
+      nodes.push({
+        id: gateId,
+        type: "ApprovalGate",
+        position: { x: col * 4, y: baseY },
+        data: { label: `Approval — ${APPROVAL_LABEL[a.approval]}` },
+      });
+      for (const r of renderIds) edges.push({ id: `e-${r}-gate`, source: r, target: gateId });
+    }
+  });
+
+  return { nodes, edges, fixtureLabel };
+}
+
 async function main() {
   console.log("Seeding Cagliari Content Engine database...");
 
@@ -208,7 +600,7 @@ async function main() {
   });
   console.log("  Workflow: Match Day — Sample (fixed)");
 
-  // Pre-built content bundles
+  // Pre-built content bundles (curated manual presets).
   for (const b of BUNDLES) {
     const { nodes, edges } = buildBundleNodesEdges(b);
     await prisma.workflow.upsert({
@@ -233,6 +625,51 @@ async function main() {
     });
     console.log(`  Bundle: ${b.name} (${b.steps.length} outputs)`);
   }
+
+  // Automated activity workflows — one per activity in the content map, except
+  // the matchday pillar which is grouped into a single connected sequence.
+  let activityCount = 0;
+  let scheduledCount = 0;
+  for (const a of CONTENT_ACTIVITY_MAP) {
+    if (a.pillar === "matchday") continue; // handled by the matchday sequence
+    const autom = automationFor(a);
+    const { nodes, edges } = buildActivityGraph(a, autom);
+    const id = `activity-${a.id}`;
+    const data = {
+      name: a.name,
+      description: activityDescription(a, autom),
+      trigger: autom.trigger,
+      schedule: autom.schedule,
+      isActive: true,
+      nodes: JSON.stringify(nodes),
+      edges: JSON.stringify(edges),
+    };
+    await prisma.workflow.upsert({ where: { id }, update: data, create: { id, ...data } });
+    activityCount += 1;
+    if (autom.schedule) scheduledCount += 1;
+  }
+  console.log(`  Activity workflows: ${activityCount} (${scheduledCount} cron-scheduled)`);
+
+  // Matchday sequence — connected, keyed off the next fixture's kickoff.
+  const kickoff = new Date(Date.now() + 7 * 86_400_000);
+  const seq = buildMatchdaySequence(kickoff);
+  const seqData = {
+    name: "Matchday Sequence",
+    description:
+      `Connected matchday chain (announce → preview → countdown → line-up → live → result → ratings → MOTM → quotes → email) keyed off kickoff for ${seq.fixtureLabel}. ` +
+      `Auto stages schedule relative to kickoff (${kickoff.toISOString()}) and publish via the schedule worker; result/ratings/MOTM/quotes/email pause for review.`,
+    trigger: "webhook",
+    schedule: null,
+    isActive: true,
+    nodes: JSON.stringify(seq.nodes),
+    edges: JSON.stringify(seq.edges),
+  };
+  await prisma.workflow.upsert({
+    where: { id: "sequence-matchday" },
+    update: seqData,
+    create: { id: "sequence-matchday", ...seqData },
+  });
+  console.log(`  Matchday sequence: ${activitiesByPillar("matchday").length} connected stages`);
 
   // Templates (registry rows for the admin UI listing)
   const templates = [

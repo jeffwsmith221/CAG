@@ -34,7 +34,19 @@ async function tick(wf: SchedulableWorkflow): Promise<void> {
     const workflow = await prisma.workflow.findUnique({ where: { id: wf.id } });
     if (!workflow || !workflow.isActive) return;
 
+    const nodes = parseNodes(workflow.nodes);
+    const edges = parseEdges(workflow.edges);
+
+    // Default concept: prefer a concept configured on the workflow's trigger
+    // node so scheduled rotations generate on-topic content instead of a
+    // generic placeholder. Research-triggered workflows override this below.
     let concept = "Scheduled run";
+    const triggerNode = nodes.find((n) => n.type.startsWith("Trigger"));
+    const triggerConcept = triggerNode?.data?.config?.concept;
+    if (typeof triggerConcept === "string" && triggerConcept.trim()) {
+      concept = triggerConcept.trim();
+    }
+
     if (workflow.trigger === "research") {
       // Try the queue first, then top up if it's empty.
       let claimed = await claimTopResearchConcept();
@@ -47,8 +59,6 @@ async function tick(wf: SchedulableWorkflow): Promise<void> {
       }
     }
 
-    const nodes = parseNodes(workflow.nodes);
-    const edges = parseEdges(workflow.edges);
     if (nodes.length === 0) {
       // eslint-disable-next-line no-console
       console.warn(`[cron] workflow ${wf.id} has no valid nodes; skipping tick`);
