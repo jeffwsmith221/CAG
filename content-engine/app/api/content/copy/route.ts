@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { generateCopyWithCall } from "@/lib/agents/copyAgent";
+import { CONTENT_INTENTS } from "@/lib/content/activityMap";
 import { ok, fail } from "@/lib/response";
 
 export const dynamic = "force-dynamic";
@@ -24,6 +25,7 @@ const inputSchema = z.object({
     "respectful",
     "playful",
   ]),
+  intent: z.enum(CONTENT_INTENTS).optional(),
   template: z
     .object({
       id: z.string().optional(),

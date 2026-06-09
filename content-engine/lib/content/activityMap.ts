@@ -76,36 +76,44 @@ export interface ContentActivity {
  * Editorial intents that map an activity to brand-voice guidance in the copy
  * agent. Kept in sync with `INTENT_GUIDANCE` in lib/agents/brandVoice.ts.
  */
-export type ContentIntent =
-  | "fixture-announce"
-  | "opponent-preview"
-  | "lineup"
-  | "matchday-live"
-  | "result"
-  | "player-ratings"
-  | "stat"
-  | "motm"
-  | "post-match-quote"
-  | "matchday-email"
-  | "player-spotlight"
-  | "milestone"
-  | "birthday"
-  | "signing"
-  | "contract-renewal"
-  | "player-of-month"
-  | "status-update"
-  | "call-up"
-  | "membership"
-  | "ticket-onsale"
-  | "hospitality"
-  | "kit-launch"
-  | "sponsor"
-  | "partner"
-  | "on-this-day"
-  | "academy-result"
-  | "fan-feature"
-  | "newsletter"
-  | "community";
+export const CONTENT_INTENTS = [
+  "fixture-announce",
+  "opponent-preview",
+  "lineup",
+  "matchday-live",
+  "result",
+  "player-ratings",
+  "stat",
+  "motm",
+  "post-match-quote",
+  "matchday-email",
+  "player-spotlight",
+  "milestone",
+  "birthday",
+  "signing",
+  "contract-renewal",
+  "player-of-month",
+  "status-update",
+  "call-up",
+  "membership",
+  "ticket-onsale",
+  "hospitality",
+  "kit-launch",
+  "sponsor",
+  "partner",
+  "on-this-day",
+  "academy-result",
+  "fan-feature",
+  "newsletter",
+  "community",
+] as const;
+
+export type ContentIntent = (typeof CONTENT_INTENTS)[number];
+
+/** Runtime guard — true when `value` is a known content intent. */
+export function isContentIntent(value: unknown): value is ContentIntent {
+  return typeof value === "string" && (CONTENT_INTENTS as readonly string[]).includes(value);
+}
 
 export const CONTENT_ACTIVITY_MAP: ContentActivity[] = [
   // ── Pillar A — Matchday engine ──────────────────────────────────────────

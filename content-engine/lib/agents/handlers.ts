@@ -16,6 +16,7 @@ import type {
   Language,
   Platform,
 } from "@/lib/agents/brandVoice";
+import { isContentIntent, type ContentIntent } from "@/lib/content/activityMap";
 import type { AgentCall } from "@/lib/agents/callLog";
 import type { CopyResult } from "@/lib/agents/copyAgent";
 import {
@@ -82,6 +83,7 @@ export interface BranchContext {
   format?: string;
   language?: Language;
   tone?: ContentTone;
+  intent?: ContentIntent;
   templateId?: string;
   copy?: CopyResult;
   html?: string;
@@ -272,7 +274,17 @@ const handleCopyAgent: NodeHandler = async ({ inputs, config, log }) => {
   // Build the full list of (input, platform, language, tone) combinations
   // first, then run them in parallel. The model calls are independent —
   // sequential awaiting was leaving wall-clock time on the table.
-  type Job = { inp: BranchContext; platform: Platform; language: Language; tone: ContentTone };
+  // Editorial intent may come from the node config or be carried on the branch
+  // (e.g. derived from the activity map upstream). The branch value wins.
+  const intentCfg = isContentIntent(config.intent) ? config.intent : undefined;
+
+  type Job = {
+    inp: BranchContext;
+    platform: Platform;
+    language: Language;
+    tone: ContentTone;
+    intent?: ContentIntent;
+  };
   const jobs: Job[] = [];
   for (const inp of inputs) {
     const platform: Platform = (inp.platform as Platform) || platformCfg;
@@ -280,19 +292,21 @@ const handleCopyAgent: NodeHandler = async ({ inputs, config, log }) => {
       (langCfg === "both" ? undefined : (langCfg as Language));
     const langs: Language[] = effectiveLang ? [effectiveLang] : ["en", "it"];
     const tone = (inp.tone as ContentTone | undefined) ?? toneCfg;
+    const intent = (isContentIntent(inp.intent) ? inp.intent : undefined) ?? intentCfg;
     for (const language of langs) {
-      jobs.push({ inp, platform, language, tone });
+      jobs.push({ inp, platform, language, tone, intent });
     }
   }
 
   const results = await Promise.all(
-    jobs.map(async ({ inp, platform, language, tone }) => {
-      log(`CopyAgent → ${platform}/${language} (${tone})`);
+    jobs.map(async ({ inp, platform, language, tone, intent }) => {
+      log(`CopyAgent → ${platform}/${language} (${tone}${intent ? `, ${intent}` : ""})`);
       const { result, call } = await generateCopyWithCall({
         concept: inp.concept,
         platform,
         language,
         tone,
+        intent,
       });
       const out = cloneCtx(inp);
       out.platform = platform;
