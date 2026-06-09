@@ -1,0 +1,14 @@
+{
+  "template": "ratings-card",
+  "platform": "instagram-square",
+  "dimensions": { "width": 1080, "height": 1080 },
+  "variables": [
+    { "key": "HEADLINE", "type": "string", "required": true, "maxLength": 40, "description": "Ratings headline e.g. LE PAGELLE" },
+    { "key": "HEADLINE_SIZE", "type": "number", "auto": true },
+    { "key": "LABEL_TEXT", "type": "string", "required": true, "examples": ["PLAYER RATINGS", "PAGELLE"] },
+    { "key": "OPPONENT_TEXT", "type": "string", "required": false, "description": "e.g. CAGLIARI 2-1 ROMA" },
+    { "key": "RATINGS", "type": "array", "maxItems": 8, "itemSchema": { "name": "string", "rating": "string" } },
+    { "key": "CLUB_LOGO_URL", "type": "url", "default": "/assets/CAG-01.png" },
+    { "key": "LANGUAGE", "type": "enum", "values": ["en", "it"], "required": true }
+  ]
+}

@@ -6,18 +6,22 @@ import {
   CLUB_TERMINOLOGY,
   ITALIAN_FOOTBALL_VOCABULARY,
   PLATFORM_CONSTRAINTS,
+  intentGuidance,
   languageGuidance,
   platformGuidance,
   type ContentTone,
   type Language,
   type Platform,
 } from "@/lib/agents/brandVoice";
+import type { ContentIntent } from "@/lib/content/activityMap";
 
 export interface GenerateCopyInput {
   concept: string;
   platform: Platform;
   language: Language;
   tone: ContentTone;
+  /** Optional editorial intent — pulls in per-intent guidance from the brand voice. */
+  intent?: ContentIntent;
   template?: { id?: string; name?: string; description?: string };
 }
 
@@ -50,6 +54,7 @@ function buildSystemPrompt(
   platform: Platform,
   language: Language,
   tone: ContentTone,
+  intent?: ContentIntent,
 ): string {
   return [
     "You are the Copy Agent for Cagliari Calcio's content engine.",
@@ -59,6 +64,7 @@ function buildSystemPrompt(
     platformGuidance(platform, language),
     languageGuidance(language),
     `Editorial tone for this piece: ${tone}.`,
+    ...(intent ? [intentGuidance(intent)] : []),
     "",
     "Respond with a single JSON object — no prose, no markdown fences — matching exactly:",
     `{
@@ -176,6 +182,7 @@ export async function generateCopyWithCall(
     input.platform,
     input.language,
     input.tone,
+    input.intent,
   );
   const userPrompt = buildUserPrompt(input);
 

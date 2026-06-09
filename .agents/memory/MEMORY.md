@@ -1,1 +1,2 @@
 - [Content Engine template rendering](content-engine-rendering.md) — puppeteer browser-per-call gotcha + per-request output dirs for multi-template preview.
+- [Content Engine template variable contracts](content-engine-template-vars.md) — .variables.json + SAMPLE_VARIABLES keys must match HTML tokens INCLUDING #each/#if roots; naive token grep misses loop vars.

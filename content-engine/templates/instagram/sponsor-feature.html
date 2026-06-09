@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="{{LANGUAGE}}">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    width: 1080px; height: 1080px; overflow: hidden;
+    font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+    background: #0A1B3D; color: #FFFFFF; position: relative;
+  }
+  .hero {
+    position: absolute; inset: 0;
+    background-image: url('{{HERO_IMAGE_URL}}');
+    background-size: cover; background-position: center;
+    filter: brightness(0.45) saturate(0.95);
+  }
+  .overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(10,27,61,0.55) 0%, rgba(10,27,61,0.6) 50%, rgba(10,27,61,0.96) 100%);
+  }
+  .label {
+    position: absolute; top: 56px; left: 0; right: 0; text-align: center;
+    font-size: 16px; font-weight: 900; letter-spacing: 0.3em; text-transform: uppercase; color: #1BA3B8;
+  }
+  .lockup {
+    position: absolute; top: 150px; left: 0; right: 0;
+    display: flex; align-items: center; justify-content: center; gap: 40px;
+  }
+  .lockup img { height: 130px; object-fit: contain; filter: drop-shadow(0 10px 30px rgba(0,0,0,0.5)); }
+  .lockup .x { font-size: 56px; font-weight: 300; color: rgba(255,255,255,0.5); }
+  .head { position: absolute; bottom: 230px; left: 64px; right: 64px; text-align: center; }
+  .headline { font-size: {{HEADLINE_SIZE}}px; font-weight: 900; letter-spacing: -0.03em; line-height: 0.98; text-shadow: 0 10px 36px rgba(0,0,0,0.5); }
+  .subheadline { margin-top: 18px; font-size: 24px; color: rgba(255,255,255,0.78); line-height: 1.45; }
+  .cta {
+    position: absolute; bottom: 120px; left: 0; right: 0; text-align: center;
+  }
+  .cta span {
+    display: inline-block; background: #C8102E; color: #FFFFFF; padding: 20px 44px;
+    font-size: 20px; font-weight: 900; letter-spacing: 0.14em; text-transform: uppercase; border-radius: 12px;
+  }
+  .watermark {
+    position: absolute; bottom: 32px; right: 40px;
+    font-size: 13px; color: rgba(255,255,255,0.5); font-weight: 700; letter-spacing: 0.14em;
+  }
+</style></head>
+<body>
+  <div class="hero"></div>
+  <div class="overlay"></div>
+  <div class="label">{{LABEL_TEXT}}</div>
+  <div class="lockup">
+    <img src="{{CLUB_LOGO_URL}}" alt="Cagliari Calcio">
+    <span class="x">×</span>
+    <img src="{{SPONSOR_LOGO_URL}}" alt="Partner">
+  </div>
+  <div class="head">
+    <div class="headline">{{HEADLINE}}</div>
+    {{#if SUBHEADLINE}}<div class="subheadline">{{SUBHEADLINE}}</div>{{/if}}
+  </div>
+  {{#if CTA_TEXT}}<div class="cta"><span>{{CTA_TEXT}}</span></div>{{/if}}
+  <div class="watermark">cagliaricalcio.com</div>
+</body></html>

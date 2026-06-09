@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="{{LANGUAGE}}">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    width: 1080px; height: 1080px; overflow: hidden;
+    font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+    background: radial-gradient(ellipse at top, #0F2B5C 0%, #061029 70%, #03081B 100%);
+    color: #FFFFFF; position: relative;
+  }
+  .pattern {
+    position: absolute; inset: 0;
+    background: radial-gradient(circle at 80% 85%, rgba(200,16,46,0.22) 0%, transparent 55%);
+  }
+  .logo { position: absolute; top: 40px; left: 40px; width: 72px; height: 72px; object-fit: contain; }
+  .label {
+    position: absolute; top: 56px; right: 40px;
+    font-size: 14px; font-weight: 800; letter-spacing: 0.22em;
+    text-transform: uppercase; color: #1BA3B8;
+  }
+  .matchup {
+    position: absolute; top: 170px; left: 0; right: 0;
+    display: flex; align-items: center; justify-content: center; gap: 56px;
+  }
+  .team { display: flex; flex-direction: column; align-items: center; gap: 16px; width: 320px; }
+  .crest { width: 168px; height: 168px; object-fit: contain; filter: drop-shadow(0 10px 30px rgba(0,0,0,0.5)); }
+  .team-name { font-size: 26px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; text-align: center; }
+  .vs { font-size: 64px; font-weight: 900; font-style: italic; color: #C8102E; letter-spacing: -0.04em; }
+  .headline {
+    position: absolute; top: 520px; left: 80px; right: 80px; text-align: center;
+    font-size: {{HEADLINE_SIZE}}px; font-weight: 800; line-height: 1.06; letter-spacing: -0.02em;
+  }
+  .forms {
+    position: absolute; top: 640px; left: 80px; right: 80px;
+    display: flex; justify-content: space-between; gap: 40px;
+  }
+  .form-col { flex: 1; }
+  .form-title {
+    font-size: 14px; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase;
+    color: rgba(255,255,255,0.6); margin-bottom: 14px; text-align: center;
+  }
+  .form-row { display: flex; gap: 10px; justify-content: center; }
+  .pip {
+    width: 52px; height: 52px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; font-weight: 900; color: #FFFFFF;
+  }
+  .pip.W { background: #1BA3B8; }
+  .pip.D { background: rgba(255,255,255,0.25); }
+  .pip.L { background: #C8102E; }
+  .subheadline {
+    position: absolute; bottom: 96px; left: 80px; right: 80px; text-align: center;
+    font-size: 22px; color: rgba(255,255,255,0.75); line-height: 1.4;
+  }
+  .watermark {
+    position: absolute; bottom: 32px; right: 40px;
+    font-size: 13px; color: rgba(255,255,255,0.4);
+    font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+  }
+</style></head>
+<body>
+  <div class="pattern"></div>
+  <img class="logo" src="{{CLUB_LOGO_URL}}" alt="Cagliari Calcio">
+  <div class="label">{{LABEL_TEXT}}</div>
+  <div class="matchup">
+    <div class="team">
+      <img class="crest" src="{{HOME_CREST_URL}}" alt="{{HOME_TEAM}}">
+      <div class="team-name">{{HOME_TEAM}}</div>
+    </div>
+    <div class="vs">VS</div>
+    <div class="team">
+      <img class="crest" src="{{AWAY_CREST_URL}}" alt="{{AWAY_TEAM}}">
+      <div class="team-name">{{AWAY_TEAM}}</div>
+    </div>
+  </div>
+  <div class="headline">{{HEADLINE}}</div>
+  <div class="forms">
+    <div class="form-col">
+      <div class="form-title">{{HOME_TEAM}}</div>
+      <div class="form-row">
+        {{#each HOME_FORM}}<div class="pip {{this}}">{{this}}</div>{{/each}}
+      </div>
+    </div>
+    <div class="form-col">
+      <div class="form-title">{{AWAY_TEAM}}</div>
+      <div class="form-row">
+        {{#each AWAY_FORM}}<div class="pip {{this}}">{{this}}</div>{{/each}}
+      </div>
+    </div>
+  </div>
+  {{#if SUBHEADLINE}}<div class="subheadline">{{SUBHEADLINE}}</div>{{/if}}
+  <div class="watermark">cagliaricalcio.com</div>
+</body></html>

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="{{LANGUAGE}}">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    width: 1080px; height: 1080px; overflow: hidden;
+    font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+    background: #0A1B3D; color: #FFFFFF; position: relative;
+  }
+  .hero {
+    position: absolute; inset: 0;
+    background-image: url('{{HERO_IMAGE_URL}}');
+    background-size: cover; background-position: center;
+    filter: brightness(0.4) saturate(0.95);
+  }
+  .overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(10,27,61,0.55) 0%, rgba(10,27,61,0.7) 55%, rgba(200,16,46,0.92) 100%);
+  }
+  .logo { position: absolute; top: 40px; left: 40px; width: 72px; height: 72px; object-fit: contain; }
+  .label {
+    position: absolute; top: 56px; right: 40px;
+    font-size: 14px; font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase; color: #FFD400;
+  }
+  .head { position: absolute; top: 170px; left: 64px; right: 64px; }
+  .headline { font-size: {{HEADLINE_SIZE}}px; font-weight: 900; letter-spacing: -0.03em; line-height: 0.96; text-shadow: 0 10px 36px rgba(0,0,0,0.5); }
+  .benefits { position: absolute; top: 400px; left: 64px; right: 64px; }
+  .benefit {
+    display: flex; align-items: center; gap: 18px; padding: 14px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.2); font-size: 28px; font-weight: 700;
+  }
+  .benefit .tick {
+    width: 40px; height: 40px; flex: 0 0 40px; border-radius: 50%;
+    background: #1BA3B8; display: flex; align-items: center; justify-content: center;
+    font-size: 22px; font-weight: 900; color: #061029;
+  }
+  .footer-row {
+    position: absolute; bottom: 90px; left: 64px; right: 64px;
+    display: flex; align-items: flex-end; justify-content: space-between;
+  }
+  .price-block { display: flex; flex-direction: column; }
+  .price-note { font-size: 18px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(255,255,255,0.8); }
+  .price { font-size: 76px; font-weight: 900; letter-spacing: -0.03em; line-height: 1; }
+  .cta {
+    display: inline-block; background: #FFFFFF; color: #C8102E; padding: 22px 40px;
+    font-size: 22px; font-weight: 900; letter-spacing: 0.14em; text-transform: uppercase; border-radius: 12px;
+  }
+  .watermark {
+    position: absolute; bottom: 32px; right: 40px;
+    font-size: 13px; color: rgba(255,255,255,0.55); font-weight: 700; letter-spacing: 0.14em;
+  }
+</style></head>
+<body>
+  <div class="hero"></div>
+  <div class="overlay"></div>
+  <img class="logo" src="{{CLUB_LOGO_URL}}" alt="Cagliari Calcio">
+  <div class="label">{{LABEL_TEXT}}</div>
+  <div class="head"><div class="headline">{{HEADLINE}}</div></div>
+  <div class="benefits">
+    {{#each BENEFITS}}
+    <div class="benefit"><span class="tick">✓</span>{{this}}</div>
+    {{/each}}
+  </div>
+  <div class="footer-row">
+    <div class="price-block">
+      {{#if PRICE_NOTE}}<div class="price-note">{{PRICE_NOTE}}</div>{{/if}}
+      {{#if PRICE}}<div class="price">{{PRICE}}</div>{{/if}}
+    </div>
+    {{#if CTA_TEXT}}<div class="cta">{{CTA_TEXT}}</div>{{/if}}
+  </div>
+  <div class="watermark">cagliaricalcio.com</div>
+</body></html>

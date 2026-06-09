@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="{{LANGUAGE}}">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    width: 1080px; height: 1080px; overflow: hidden;
+    font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+    background: #0A1B3D; color: #FFFFFF; position: relative;
+  }
+  .hero {
+    position: absolute; inset: 0;
+    background-image: url('{{HERO_IMAGE_URL}}');
+    background-size: cover; background-position: center;
+    filter: brightness(0.42) saturate(0.95);
+  }
+  .overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(10,27,61,0.6) 0%, rgba(10,27,61,0.55) 45%, rgba(200,16,46,0.92) 100%);
+  }
+  .logo { position: absolute; top: 40px; left: 40px; width: 72px; height: 72px; object-fit: contain; }
+  .onsale {
+    position: absolute; top: 56px; right: 40px;
+    padding: 12px 24px; background: #FFD400; color: #061029; border-radius: 999px;
+    font-size: 16px; font-weight: 900; letter-spacing: 0.16em; text-transform: uppercase;
+  }
+  .label {
+    position: absolute; top: 200px; left: 0; right: 0; text-align: center;
+    font-size: 22px; font-weight: 800; letter-spacing: 0.3em; text-transform: uppercase; color: #1BA3B8;
+  }
+  .headline {
+    position: absolute; top: 280px; left: 64px; right: 64px; text-align: center;
+    font-size: {{HEADLINE_SIZE}}px; font-weight: 900; letter-spacing: -0.03em; line-height: 0.96;
+    text-shadow: 0 10px 36px rgba(0,0,0,0.5);
+  }
+  .info {
+    position: absolute; top: 560px; left: 64px; right: 64px;
+    display: flex; justify-content: center; gap: 40px;
+    border-top: 1px solid rgba(255,255,255,0.25); border-bottom: 1px solid rgba(255,255,255,0.25);
+    padding: 24px 0;
+  }
+  .info-item { text-align: center; }
+  .info-value { font-size: 30px; font-weight: 900; }
+  .info-label { font-size: 13px; text-transform: uppercase; letter-spacing: 0.16em; color: rgba(255,255,255,0.65); margin-top: 6px; }
+  .footer-row {
+    position: absolute; bottom: 100px; left: 64px; right: 64px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .from { font-size: 22px; font-weight: 800; }
+  .from .big { font-size: 48px; font-weight: 900; }
+  .cta {
+    display: inline-block; background: #FFFFFF; color: #C8102E; padding: 22px 44px;
+    font-size: 22px; font-weight: 900; letter-spacing: 0.14em; text-transform: uppercase; border-radius: 12px;
+  }
+  .watermark {
+    position: absolute; bottom: 32px; right: 40px;
+    font-size: 13px; color: rgba(255,255,255,0.55); font-weight: 700; letter-spacing: 0.14em;
+  }
+</style></head>
+<body>
+  <div class="hero"></div>
+  <div class="overlay"></div>
+  <img class="logo" src="{{CLUB_LOGO_URL}}" alt="Cagliari Calcio">
+  {{#if ONSALE_TEXT}}<div class="onsale">{{ONSALE_TEXT}}</div>{{/if}}
+  <div class="label">{{LABEL_TEXT}}</div>
+  <div class="headline">{{HEADLINE}}</div>
+  <div class="info">
+    <div class="info-item"><div class="info-value">{{MATCH_DATE}}</div><div class="info-label">{{DATE_LABEL}}</div></div>
+    <div class="info-item"><div class="info-value">{{MATCH_TIME}}</div><div class="info-label">{{TIME_LABEL}}</div></div>
+    <div class="info-item"><div class="info-value">{{VENUE}}</div><div class="info-label">{{VENUE_LABEL}}</div></div>
+  </div>
+  <div class="footer-row">
+    {{#if PRICE_FROM}}<div class="from">{{FROM_LABEL}}<div class="big">{{PRICE_FROM}}</div></div>{{/if}}
+    {{#if CTA_TEXT}}<div class="cta">{{CTA_TEXT}}</div>{{/if}}
+  </div>
+  <div class="watermark">cagliaricalcio.com</div>
+</body></html>

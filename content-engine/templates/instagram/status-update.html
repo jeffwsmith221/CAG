@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="{{LANGUAGE}}">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    width: 1080px; height: 1080px; overflow: hidden;
+    font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+    background: linear-gradient(165deg, #0A1B3D 0%, #061029 100%);
+    color: #FFFFFF; position: relative;
+  }
+  .pattern { position: absolute; inset: 0; background: radial-gradient(circle at 80% 20%, rgba(27,163,184,0.16) 0%, transparent 55%); }
+  .portrait {
+    position: absolute; top: 0; right: 0; width: 460px; height: 100%;
+    background-image: url('{{HERO_IMAGE_URL}}');
+    background-size: cover; background-position: center 14%;
+  }
+  .portrait-scrim {
+    position: absolute; top: 0; right: 0; width: 620px; height: 100%;
+    background: linear-gradient(90deg, #061029 0%, rgba(6,16,41,0.6) 40%, rgba(6,16,41,0) 100%);
+  }
+  .logo { position: absolute; top: 40px; left: 40px; width: 72px; height: 72px; object-fit: contain; }
+  .label {
+    position: absolute; top: 56px; left: 130px;
+    font-size: 14px; font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase; color: #1BA3B8;
+  }
+  .status {
+    position: absolute; top: 300px; left: 64px;
+    display: inline-block; padding: 14px 32px; border-radius: 12px;
+    background: #C8102E; font-size: 26px; font-weight: 900; letter-spacing: 0.12em; text-transform: uppercase;
+    box-shadow: 0 12px 40px rgba(200,16,46,0.4);
+  }
+  .name { position: absolute; top: 380px; left: 64px; right: 420px; font-size: 88px; font-weight: 900; letter-spacing: -0.03em; line-height: 0.95; }
+  .headline {
+    position: absolute; top: 560px; left: 64px; right: 420px;
+    font-size: {{HEADLINE_SIZE}}px; font-weight: 800; line-height: 1.1; letter-spacing: -0.01em;
+  }
+  .subheadline {
+    position: absolute; bottom: 130px; left: 64px; right: 420px;
+    font-size: 22px; color: rgba(255,255,255,0.75); line-height: 1.45;
+  }
+  .watermark {
+    position: absolute; bottom: 32px; left: 64px;
+    font-size: 13px; color: rgba(255,255,255,0.4); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+  }
+</style></head>
+<body>
+  <div class="pattern"></div>
+  <div class="portrait"></div>
+  <div class="portrait-scrim"></div>
+  <img class="logo" src="{{CLUB_LOGO_URL}}" alt="Cagliari Calcio">
+  <div class="label">{{LABEL_TEXT}}</div>
+  {{#if STATUS_TEXT}}<div class="status">{{STATUS_TEXT}}</div>{{/if}}
+  <div class="name">{{PLAYER_NAME}}</div>
+  {{#if HEADLINE}}<div class="headline">{{HEADLINE}}</div>{{/if}}
+  {{#if SUBHEADLINE}}<div class="subheadline">{{SUBHEADLINE}}</div>{{/if}}
+  <div class="watermark">cagliaricalcio.com</div>
+</body></html>

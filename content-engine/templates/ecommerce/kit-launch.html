@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="{{LANGUAGE}}">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    width: 1080px; height: 1080px; overflow: hidden;
+    font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+    background: radial-gradient(circle at 50% 28%, #12305F 0%, #0A1B3D 55%, #03081B 100%);
+    color: #FFFFFF; position: relative;
+  }
+  .glow { position: absolute; inset: 0; background: radial-gradient(circle at 50% 30%, rgba(200,16,46,0.3) 0%, transparent 55%); }
+  .kit {
+    position: absolute; inset: 0;
+    background-image: url('{{HERO_IMAGE_URL}}');
+    background-size: contain; background-position: center 40%; background-repeat: no-repeat;
+    filter: drop-shadow(0 30px 60px rgba(0,0,0,0.5));
+  }
+  .stripe-top {
+    position: absolute; top: 0; left: 0; right: 0; height: 116px;
+    background: linear-gradient(180deg, #C8102E 0%, rgba(200,16,46,0) 100%);
+    display: flex; align-items: flex-start; justify-content: space-between; padding: 32px 36px;
+  }
+  .stripe-top .logo { width: 60px; height: 60px; object-fit: contain; }
+  .kit-type {
+    position: absolute; top: 150px; right: 40px;
+    writing-mode: vertical-rl; font-size: 120px; font-weight: 900; font-style: italic;
+    color: rgba(255,255,255,0.08); letter-spacing: -0.04em; text-transform: uppercase;
+  }
+  .label {
+    position: absolute; top: 150px; left: 0; right: 0; text-align: center;
+    font-size: 22px; font-weight: 900; letter-spacing: 0.32em; text-transform: uppercase; color: #1BA3B8;
+  }
+  .bottom {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    background: linear-gradient(180deg, rgba(10,27,61,0) 0%, #061029 40%, #03081B 100%);
+    padding: 80px 48px 44px; text-align: center;
+  }
+  .headline { font-size: {{HEADLINE_SIZE}}px; font-weight: 900; letter-spacing: -0.03em; line-height: 0.96; margin-bottom: 10px; }
+  .subheadline { font-size: 22px; color: rgba(255,255,255,0.75); line-height: 1.4; margin-bottom: 24px; }
+  .price-row { display: flex; align-items: center; justify-content: center; gap: 24px; }
+  .price { font-size: 56px; font-weight: 900; letter-spacing: -0.02em; }
+  .cta {
+    display: inline-block; background: #C8102E; color: #FFFFFF; padding: 20px 44px;
+    font-size: 20px; font-weight: 900; letter-spacing: 0.14em; text-transform: uppercase; border-radius: 12px;
+    box-shadow: 0 12px 40px rgba(200,16,46,0.45);
+  }
+</style></head>
+<body>
+  <div class="glow"></div>
+  <div class="kit"></div>
+  <div class="stripe-top">
+    <img class="logo" src="{{CLUB_LOGO_URL}}" alt="Cagliari Calcio">
+  </div>
+  {{#if KIT_TYPE}}<div class="kit-type">{{KIT_TYPE}}</div>{{/if}}
+  <div class="label">{{LABEL_TEXT}}</div>
+  <div class="bottom">
+    <div class="headline">{{HEADLINE}}</div>
+    {{#if SUBHEADLINE}}<div class="subheadline">{{SUBHEADLINE}}</div>{{/if}}
+    <div class="price-row">
+      {{#if PRICE}}<div class="price">{{PRICE}}</div>{{/if}}
+      {{#if CTA_TEXT}}<div class="cta">{{CTA_TEXT}}</div>{{/if}}
+    </div>
+  </div>
+</body></html>

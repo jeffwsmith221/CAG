@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="{{LANGUAGE}}">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    width: 1080px; height: 1080px; overflow: hidden;
+    font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+    background: linear-gradient(165deg, #0B1430 0%, #03081B 100%);
+    color: #FFFFFF; position: relative;
+  }
+  .hero {
+    position: absolute; inset: 0;
+    background-image: url('{{HERO_IMAGE_URL}}');
+    background-size: cover; background-position: center;
+    filter: brightness(0.38) saturate(0.9);
+  }
+  .overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(3,8,27,0.45) 0%, rgba(3,8,27,0.78) 60%, rgba(3,8,27,0.96) 100%);
+  }
+  .gold-line { position: absolute; top: 0; left: 0; right: 0; height: 8px; background: linear-gradient(90deg, #B8860B, #FFD400, #B8860B); }
+  .logo { position: absolute; top: 44px; left: 40px; width: 72px; height: 72px; object-fit: contain; }
+  .label {
+    position: absolute; top: 60px; right: 40px;
+    font-size: 14px; font-weight: 800; letter-spacing: 0.28em; text-transform: uppercase; color: #FFD400;
+  }
+  .head { position: absolute; top: 200px; left: 64px; right: 64px; }
+  .headline { font-size: {{HEADLINE_SIZE}}px; font-weight: 900; letter-spacing: -0.03em; line-height: 0.96; }
+  .subheadline { margin-top: 18px; font-size: 24px; color: rgba(255,255,255,0.78); line-height: 1.45; max-width: 860px; }
+  .perks { position: absolute; top: 470px; left: 64px; right: 64px; }
+  .perk {
+    display: flex; align-items: center; gap: 18px; padding: 14px 0;
+    border-bottom: 1px solid rgba(255,212,0,0.25); font-size: 26px; font-weight: 600;
+  }
+  .perk .dot { width: 12px; height: 12px; flex: 0 0 12px; border-radius: 50%; background: #FFD400; }
+  .cta {
+    position: absolute; bottom: 96px; left: 64px;
+    display: inline-block; border: 2px solid #FFD400; color: #FFD400; padding: 20px 42px;
+    font-size: 20px; font-weight: 900; letter-spacing: 0.16em; text-transform: uppercase; border-radius: 12px;
+  }
+  .watermark {
+    position: absolute; bottom: 32px; right: 40px;
+    font-size: 13px; color: rgba(255,255,255,0.45); font-weight: 700; letter-spacing: 0.14em;
+  }
+</style></head>
+<body>
+  <div class="hero"></div>
+  <div class="overlay"></div>
+  <div class="gold-line"></div>
+  <img class="logo" src="{{CLUB_LOGO_URL}}" alt="Cagliari Calcio">
+  <div class="label">{{LABEL_TEXT}}</div>
+  <div class="head">
+    <div class="headline">{{HEADLINE}}</div>
+    {{#if SUBHEADLINE}}<div class="subheadline">{{SUBHEADLINE}}</div>{{/if}}
+  </div>
+  <div class="perks">
+    {{#each PERKS}}
+    <div class="perk"><span class="dot"></span>{{this}}</div>
+    {{/each}}
+  </div>
+  {{#if CTA_TEXT}}<div class="cta">{{CTA_TEXT}}</div>{{/if}}
+  <div class="watermark">cagliaricalcio.com</div>
+</body></html>

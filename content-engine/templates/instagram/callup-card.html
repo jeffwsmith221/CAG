@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="{{LANGUAGE}}">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    width: 1080px; height: 1080px; overflow: hidden;
+    font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+    background: #0A1B3D; color: #FFFFFF; position: relative;
+  }
+  .portrait {
+    position: absolute; inset: 0;
+    background-image: url('{{HERO_IMAGE_URL}}');
+    background-size: cover; background-position: center 14%;
+  }
+  .overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(10,27,61,0.35) 0%, rgba(0,0,0,0) 26%, rgba(10,27,61,0.72) 64%, rgba(10,27,61,0.97) 100%);
+  }
+  .logo { position: absolute; top: 40px; left: 40px; width: 80px; height: 80px; object-fit: contain; }
+  .label {
+    position: absolute; top: 56px; right: 40px;
+    font-size: 16px; font-weight: 900; letter-spacing: 0.22em; text-transform: uppercase; color: #1BA3B8;
+  }
+  .nation {
+    position: absolute; top: 150px; left: 0; right: 0; text-align: center;
+    font-size: 40px; font-weight: 900; font-style: italic; letter-spacing: 0.04em;
+    color: #FFD400; text-shadow: 0 8px 30px rgba(0,0,0,0.4);
+  }
+  .content { position: absolute; left: 64px; right: 64px; bottom: 150px; text-align: center; }
+  .name { font-size: 108px; font-weight: 900; letter-spacing: -0.03em; line-height: 0.92; margin-bottom: 18px; text-shadow: 0 12px 36px rgba(0,0,0,0.5); }
+  .headline {
+    display: inline-block; padding: 16px 40px; border: 3px solid #FFFFFF; border-radius: 14px;
+    font-size: {{HEADLINE_SIZE}}px; font-weight: 900; letter-spacing: 0.04em; text-transform: uppercase;
+  }
+  .subheadline { margin-top: 22px; font-size: 24px; color: rgba(255,255,255,0.8); line-height: 1.4; }
+  .watermark {
+    position: absolute; bottom: 32px; right: 40px;
+    font-size: 13px; color: rgba(255,255,255,0.5); font-weight: 700; letter-spacing: 0.14em;
+  }
+</style></head>
+<body>
+  <div class="portrait"></div>
+  <div class="overlay"></div>
+  <img class="logo" src="{{CLUB_LOGO_URL}}" alt="Cagliari Calcio">
+  <div class="label">{{LABEL_TEXT}}</div>
+  {{#if NATION_TEXT}}<div class="nation">{{NATION_TEXT}}</div>{{/if}}
+  <div class="content">
+    <div class="name">{{PLAYER_NAME}}</div>
+    {{#if HEADLINE}}<div><span class="headline">{{HEADLINE}}</span></div>{{/if}}
+    {{#if SUBHEADLINE}}<div class="subheadline">{{SUBHEADLINE}}</div>{{/if}}
+  </div>
+  <div class="watermark">cagliaricalcio.com</div>
+</body></html>

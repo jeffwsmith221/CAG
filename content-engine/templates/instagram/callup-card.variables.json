@@ -1,0 +1,16 @@
+{
+  "template": "callup-card",
+  "platform": "instagram-square",
+  "dimensions": { "width": 1080, "height": 1080 },
+  "variables": [
+    { "key": "HERO_IMAGE_URL", "type": "url", "required": true, "description": "Player portrait" },
+    { "key": "HEADLINE", "type": "string", "required": true, "maxLength": 40 },
+    { "key": "HEADLINE_SIZE", "type": "number", "auto": true },
+    { "key": "SUBHEADLINE", "type": "string", "required": false, "maxLength": 90 },
+    { "key": "LABEL_TEXT", "type": "string", "required": true, "examples": ["CALL-UP", "CONVOCAZIONE"] },
+    { "key": "PLAYER_NAME", "type": "string", "required": true },
+    { "key": "NATION_TEXT", "type": "string", "required": false, "description": "e.g. ITALIA U21" },
+    { "key": "CLUB_LOGO_URL", "type": "url", "default": "/assets/CAG-01.png" },
+    { "key": "LANGUAGE", "type": "enum", "values": ["en", "it"], "required": true }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "template": "birthday-card",
+  "platform": "instagram-square",
+  "dimensions": { "width": 1080, "height": 1080 },
+  "variables": [
+    { "key": "HERO_IMAGE_URL", "type": "url", "required": true, "description": "Player portrait" },
+    { "key": "GREETING", "type": "string", "required": false, "examples": ["Buon Compleanno", "Happy Birthday"] },
+    { "key": "PLAYER_NAME", "type": "string", "required": true },
+    { "key": "AGE", "type": "string", "required": false },
+    { "key": "HEADLINE", "type": "string", "required": false, "maxLength": 40 },
+    { "key": "HEADLINE_SIZE", "type": "number", "auto": true },
+    { "key": "LABEL_TEXT", "type": "string", "required": true, "examples": ["HAPPY BIRTHDAY", "AUGURI"] },
+    { "key": "CLUB_LOGO_URL", "type": "url", "default": "/assets/CAG-01.png" },
+    { "key": "LANGUAGE", "type": "enum", "values": ["en", "it"], "required": true }
+  ]
+}

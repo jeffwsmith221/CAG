@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="{{LANGUAGE}}">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    width: 1080px; height: 1080px; overflow: hidden;
+    font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+    background: linear-gradient(160deg, #0A1B3D 0%, #061029 70%, #2A0309 100%);
+    color: #FFFFFF; position: relative;
+  }
+  .pattern { position: absolute; inset: 0; background: radial-gradient(circle at 50% 18%, rgba(200,16,46,0.3) 0%, transparent 55%); }
+  .logo { position: absolute; top: 40px; left: 40px; width: 72px; height: 72px; object-fit: contain; }
+  .state {
+    position: absolute; top: 56px; right: 40px;
+    display: flex; align-items: center; gap: 12px;
+    font-size: 16px; font-weight: 900; letter-spacing: 0.2em; text-transform: uppercase; color: #FFFFFF;
+  }
+  .state .dot { width: 14px; height: 14px; border-radius: 50%; background: #C8102E; box-shadow: 0 0 0 6px rgba(200,16,46,0.3); }
+  .minute {
+    position: absolute; top: 200px; left: 0; right: 0; text-align: center;
+    font-size: 26px; font-weight: 900; letter-spacing: 0.3em; color: #1BA3B8; text-transform: uppercase;
+  }
+  .board {
+    position: absolute; top: 300px; left: 0; right: 0;
+    display: flex; align-items: center; justify-content: center; gap: 36px;
+  }
+  .team { display: flex; flex-direction: column; align-items: center; gap: 18px; width: 300px; }
+  .crest { width: 180px; height: 180px; object-fit: contain; filter: drop-shadow(0 10px 30px rgba(0,0,0,0.5)); }
+  .team-name { font-size: 26px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; text-align: center; }
+  .score { font-size: 200px; font-weight: 900; font-style: italic; line-height: 0.85; letter-spacing: -0.05em; text-shadow: 0 16px 50px rgba(0,0,0,0.5); }
+  .sep { font-size: 120px; font-weight: 900; color: rgba(255,255,255,0.4); }
+  .headline {
+    position: absolute; bottom: 150px; left: 80px; right: 80px; text-align: center;
+    font-size: {{HEADLINE_SIZE}}px; font-weight: 900; line-height: 1.04; letter-spacing: -0.02em;
+  }
+  .subheadline {
+    position: absolute; bottom: 96px; left: 80px; right: 80px; text-align: center;
+    font-size: 22px; color: rgba(255,255,255,0.75); line-height: 1.4;
+  }
+  .watermark {
+    position: absolute; bottom: 32px; right: 40px;
+    font-size: 13px; color: rgba(255,255,255,0.4);
+    font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+  }
+</style></head>
+<body>
+  <div class="pattern"></div>
+  <img class="logo" src="{{CLUB_LOGO_URL}}" alt="Cagliari Calcio">
+  <div class="state"><span class="dot"></span>{{STATE_TEXT}}</div>
+  {{#if MINUTE_TEXT}}<div class="minute">{{MINUTE_TEXT}}</div>{{/if}}
+  <div class="board">
+    <div class="team">
+      <img class="crest" src="{{HOME_CREST_URL}}" alt="{{HOME_TEAM}}">
+      <div class="team-name">{{HOME_TEAM}}</div>
+    </div>
+    <div class="score">{{HOME_SCORE}}</div>
+    <div class="sep">–</div>
+    <div class="score">{{AWAY_SCORE}}</div>
+    <div class="team">
+      <img class="crest" src="{{AWAY_CREST_URL}}" alt="{{AWAY_TEAM}}">
+      <div class="team-name">{{AWAY_TEAM}}</div>
+    </div>
+  </div>
+  {{#if HEADLINE}}<div class="headline">{{HEADLINE}}</div>{{/if}}
+  {{#if SUBHEADLINE}}<div class="subheadline">{{SUBHEADLINE}}</div>{{/if}}
+  <div class="watermark">cagliaricalcio.com</div>
+</body></html>

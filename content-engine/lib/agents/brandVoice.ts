@@ -172,6 +172,82 @@ export function platformGuidance(
   ].join("\n");
 }
 
+/**
+ * Per-intent editorial guidance. Keyed by `ContentIntent` (defined in
+ * lib/content/activityMap.ts) so adding a new intent to the activity map forces
+ * a matching entry here — the `Record<ContentIntent, string>` type makes a
+ * missing intent a compile error. Each line steers the copy agent toward the
+ * right angle, tone and call-to-action for that moment.
+ */
+export const INTENT_GUIDANCE: Record<
+  import("@/lib/content/activityMap").ContentIntent,
+  string
+> = {
+  "fixture-announce":
+    "Build anticipation for an upcoming fixture. Name the opponent, the competition and the date. Confident, rallying — end looking ahead to kickoff.",
+  "opponent-preview":
+    "Preview the opponent with respect and a tactical eye. Acknowledge their strengths, then turn to our belief at home. No disrespect, no complacency.",
+  lineup:
+    "Reveal the starting XI. Crisp and factual, but proud — these are the eleven carrying the colours today. Keep it scannable.",
+  "matchday-live":
+    "Live in-play moment. Immediate, present-tense, high energy. Short bursts. Capture the emotion of the second it happened.",
+  result:
+    "Report the final result. If a win, celebrate the togetherness that earned it; if not, stay dignified and forward-looking. Always thank the support.",
+  "player-ratings":
+    "Frame individual ratings fairly. Highlight standout performers without burying those who struggled. Analytical but warm.",
+  stat: "Surface a single striking stat as the hero. Let the number do the talking; one line of context, no filler.",
+  motm: "Crown the man of the match. Make the chosen player the centre of the piece — their decisive moments, the fans' verdict.",
+  "post-match-quote":
+    "Carry a quote from a player or the mister. Keep the voice authentic to the speaker; minimal framing around their words.",
+  "matchday-email":
+    "Email recap/preview around a fixture. More room to breathe — set the scene, give the key details, point to a clear action (tickets/read more).",
+  "player-spotlight":
+    "Spotlight one player in the rotation. Mix personality with on-pitch identity. Make supporters feel closer to them.",
+  milestone:
+    "Mark a career milestone (apps, goals). Celebratory and historic — place the achievement in the club's story.",
+  birthday:
+    "Wish a player a happy birthday from the whole Rossoblù family. Warm, personal, community-first. Italian 'Auguri' welcome.",
+  signing:
+    "Welcome a new signing. Excited but measured — this is an official announcement. Welcome them to the Isola and the family. Legal-sensitive: stick to confirmed facts.",
+  "contract-renewal":
+    "Celebrate a contract renewal as a commitment to the colours. Emphasise belonging and the road ahead. Legal-sensitive: only confirmed terms.",
+  "player-of-month":
+    "Award player/goal of the month. Recap why they earned it across the month. Proud and celebratory.",
+  "status-update":
+    "Communicate an injury or return update. Calm, clear, caring. No speculation on timelines beyond what's confirmed; reassure the supporters.",
+  "call-up":
+    "Congratulate a player on an international call-up. Proud that the Rossoblù are represented on the world stage.",
+  membership:
+    "Sell season memberships. Lead with belonging and the matchday experience, then the value. Clear CTA. Legal-sensitive: prices must be accurate.",
+  "ticket-onsale":
+    "Announce single-match tickets on sale. Practical and urgent-but-friendly. State the match, date, venue, price-from and the buying action. Legal-sensitive on prices.",
+  hospitality:
+    "Sell premium hospitality. Aspirational, refined tone. Sell the experience (dining, lounge, the best seats) over a hard price. Legal-sensitive on terms.",
+  "kit-launch":
+    "Launch a new kit or product. Design-led and proud — tie the look to the rossoblù tradition. Drive to the shop. Legal-sensitive on price.",
+  sponsor:
+    "Activate a sponsor partnership. Respect the partner's brand while keeping our voice. Make the value to fans clear. Legal-sensitive: approved messaging only.",
+  partner:
+    "Announce a new partner. Welcoming and forward-looking — a shared journey. Legal-sensitive: confirmed, approved wording only.",
+  "on-this-day":
+    "Recall a moment from the club's history. Nostalgic and proud — honour the heritage and connect it to today's supporters.",
+  "academy-result":
+    "Report an academy / Primavera / Women's result. Celebrate the next generation and the wider club with the same pride as the first team.",
+  "fan-feature":
+    "Feature the supporters and matchday atmosphere. Community-first, grateful — the fans are the twelfth player. Credit the source.",
+  newsletter:
+    "Weekly digest. Friendly editorial voice that ties the week's threads together and points to the full stories. Room to breathe.",
+  community:
+    "Community / CSR initiative. Sincere and humble — focus on people and impact, never self-congratulatory marketing.",
+};
+
+/** Editorial guidance string for a content intent. */
+export function intentGuidance(
+  intent: import("@/lib/content/activityMap").ContentIntent,
+): string {
+  return `Editorial intent — ${intent}: ${INTENT_GUIDANCE[intent]}`;
+}
+
 export function languageGuidance(language: Language): string {
   if (language === "it") {
     return [
