@@ -34,10 +34,15 @@ import {
 import {
   engineerVideoPrompt,
   type CameraMove,
+  type EngineerVideoPromptInput,
   type MotionIntensity,
   type SeedancePrompt,
   type VideoStyle,
 } from "@/lib/agents/videoPromptAgent";
+import {
+  getVideoPreset,
+  videoPromptInputForPreset,
+} from "@/lib/content/videoPresets";
 import {
   generateVideo,
   isSeedanceStubMode,
@@ -494,6 +499,12 @@ const handleVideoPromptAgent: NodeHandler = async ({ inputs, config, log }) => {
     | "matchday"
     | "celebration"
     | "";
+  // A named motion preset (lib/content/videoPresets.ts) seeds the prompt's
+  // style / motion / camera / duration / intent / aspect defaults; explicit
+  // node config still overrides any individual field below.
+  const presetId = asStr(config.presetId);
+  const ctaCfg = asStr(config.cta);
+  const preset = presetId ? getVideoPreset(presetId) : undefined;
 
   return inputs.map((inp) => {
     const out = cloneCtx(inp);
@@ -506,17 +517,26 @@ const handleVideoPromptAgent: NodeHandler = async ({ inputs, config, log }) => {
         ? (out.variables.HERO_IMAGE_URL as string)
         : out.imagePath;
 
+    // Base input: from the preset when one is set, otherwise from the concept.
+    const base: EngineerVideoPromptInput = preset
+      ? videoPromptInputForPreset(preset, {
+          concept: out.concept,
+          platform,
+          heroImageUrl,
+          headline: headline ?? (ctaCfg || undefined),
+        })
+      : { concept: out.concept, platform, heroImageUrl, headline };
+
     const prompt: SeedancePrompt = engineerVideoPrompt({
-      concept: out.concept,
-      platform,
-      heroImageUrl,
-      headline,
-      style: styleCfg || undefined,
-      aspectRatio: aspectCfg || undefined,
-      motion: motionCfg || undefined,
-      cameraMove: cameraCfg || undefined,
-      duration: Number.isFinite(durationCfg) && durationCfg > 0 ? durationCfg : undefined,
-      intent: intentCfg || undefined,
+      ...base,
+      // Node-level config overrides the preset/base when explicitly set.
+      style: styleCfg || base.style,
+      aspectRatio: aspectCfg || base.aspectRatio,
+      motion: motionCfg || base.motion,
+      cameraMove: cameraCfg || base.cameraMove,
+      duration:
+        Number.isFinite(durationCfg) && durationCfg > 0 ? durationCfg : base.duration,
+      intent: intentCfg || base.intent,
     });
     out.meta.videoPrompt = prompt;
     out.variables = {
@@ -528,8 +548,13 @@ const handleVideoPromptAgent: NodeHandler = async ({ inputs, config, log }) => {
       VIDEO_CAMERA_MOVE: prompt.cameraMove,
       VIDEO_MOTION: prompt.motion,
     };
+    if (preset) {
+      out.variables.VIDEO_PRESET = preset.id;
+      out.variables.VIDEO_PRESET_NAME = preset.name;
+      out.variables.VIDEO_CTA = ctaCfg || preset.copyCta;
+    }
     log(
-      `VideoPromptAgent → ${prompt.aspect_ratio} ${prompt.duration}s style=${prompt.style} camera=${prompt.cameraMove}`,
+      `VideoPromptAgent → ${preset ? `[${preset.id}] ` : ""}${prompt.aspect_ratio} ${prompt.duration}s style=${prompt.style} camera=${prompt.cameraMove}`,
     );
     return out;
   });
@@ -680,6 +705,11 @@ const handleSeedanceVideo: NodeHandler = async ({ inputs, config, nodeId, log })
   const motionOverride = asStr(config.motion) as MotionIntensity | "";
   const cameraOverride = asStr(config.cameraMove) as CameraMove | "";
   const durationOverride = Number(config.duration);
+  // Optional preset — only used when this node runs standalone (no upstream
+  // VideoPromptAgent already resolved a prompt). When a VideoPromptAgent is
+  // wired in front, it has already applied the preset.
+  const presetId = asStr(config.presetId);
+  const preset = presetId ? getVideoPreset(presetId) : undefined;
 
   // Run in parallel — each Seedance job is independent.
   const results = await Promise.all(
@@ -694,18 +724,27 @@ const handleSeedanceVideo: NodeHandler = async ({ inputs, config, nodeId, log })
           ? (out.variables.HERO_IMAGE_URL as string)
           : out.imagePath;
       if (!prompt || typeof prompt !== "object" || !("prompt" in prompt)) {
+        const base: EngineerVideoPromptInput = preset
+          ? videoPromptInputForPreset(preset, {
+              concept: out.copy?.headline ?? out.concept,
+              platform: out.platform ?? "instagram",
+              heroImageUrl,
+            })
+          : {
+              concept: out.copy?.headline ?? out.concept,
+              platform: out.platform ?? "instagram",
+              heroImageUrl,
+            };
         prompt = engineerVideoPrompt({
-          concept: out.copy?.headline ?? out.concept,
-          platform: out.platform ?? "instagram",
-          heroImageUrl,
-          style: (styleOverride as VideoStyle) || undefined,
-          aspectRatio: (aspectOverride as AspectRatio) || undefined,
-          motion: (motionOverride as MotionIntensity) || undefined,
-          cameraMove: (cameraOverride as CameraMove) || undefined,
+          ...base,
+          style: (styleOverride as VideoStyle) || base.style,
+          aspectRatio: (aspectOverride as AspectRatio) || base.aspectRatio,
+          motion: (motionOverride as MotionIntensity) || base.motion,
+          cameraMove: (cameraOverride as CameraMove) || base.cameraMove,
           duration:
             Number.isFinite(durationOverride) && durationOverride > 0
               ? durationOverride
-              : undefined,
+              : base.duration,
         });
         out.meta.videoPrompt = prompt;
       }

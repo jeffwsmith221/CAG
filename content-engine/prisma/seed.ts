@@ -6,8 +6,123 @@ import {
   type ContentIntent,
   type Pillar,
 } from "../lib/content/activityMap";
+import {
+  getVideoPreset,
+  imageIntentForStartImage,
+  imageStyleForStartImage,
+  type VideoPreset,
+} from "../lib/content/videoPresets";
 
 const prisma = new PrismaClient();
+
+// ─── Video motion presets per workflow ───────────────────────────────────────
+//
+// Task #32: every relevant workflow/bundle gains ONE video item produced from a
+// named motion preset (lib/content/videoPresets.ts). The preset drives the
+// VideoPromptAgent (intent → aspect/style/motion/camera/duration/CTA) and the
+// SeedanceVideo node renders the clip (a stub MP4 today). The video stage is a
+// self-contained chain appended off the copy node:
+//
+//   Copy → ImagePromptAgent → HiggsfieldImage → VideoPromptAgent → SeedanceVideo
+//
+// so the start frame matches the clip's subject and Seedance gets a coherent
+// start_image. The terminal SeedanceVideo node is wired into the same approval /
+// scheduler path as the image renders, so the clip carries a scheduledFor and
+// its videoPath surfaces in batch review.
+
+/** Activity id → motion preset id. Activities not listed get no video stage. */
+const PRESET_BY_ACTIVITY: Record<string, string> = {
+  // Matchday (these live in the connected matchday sequence)
+  "fixture-announcement": "matchday-hype",
+  "matchday-countdown": "countdown-teaser",
+  "live-events": "goal-celebration",
+  "full-time-result": "full-time-result",
+  "stat-of-match": "stat-motion",
+  // Player
+  "player-spotlight": "player-spotlight",
+  "stat-milestone": "stat-motion",
+  "new-signing": "signing-reveal",
+  // Commercial
+  "kit-launch": "merch-launch",
+  "product-commerce": "merch-launch",
+  "sponsor-activation": "sponsor-stinger",
+};
+
+/** Bundle id → motion preset id for the curated manual bundles. */
+const VIDEO_PRESET_BY_BUNDLE: Record<string, string> = {
+  "bundle-match-day": "matchday-hype",
+  "bundle-player-spotlight": "player-spotlight",
+  "bundle-merch-drop": "merch-launch",
+  "bundle-sponsor-activation": "sponsor-stinger",
+};
+
+/**
+ * Append a self-contained video stage off `sourceId` (a CopyAgent node):
+ *   source → ImagePromptAgent → HiggsfieldImage → VideoPromptAgent → SeedanceVideo
+ * Returns the terminal SeedanceVideo node id so the caller can wire it into the
+ * workflow's approval / scheduler path alongside the image renders.
+ */
+function appendVideoStage(
+  nodes: unknown[],
+  edges: unknown[],
+  opts: {
+    sourceId: string;
+    preset: VideoPreset;
+    prefix: string;
+    baseX: number;
+    baseY: number;
+  },
+): string {
+  const { sourceId, preset, prefix, baseX, baseY } = opts;
+  const col = 280;
+  const aspect = preset.aspects[0];
+  const imgId = `${prefix}-vimg`;
+  const higgsId = `${prefix}-vhiggs`;
+  const vpId = `${prefix}-vprompt`;
+  const seedId = `${prefix}-vseed`;
+
+  nodes.push({
+    id: imgId,
+    type: "ImagePromptAgent",
+    position: { x: baseX, y: baseY },
+    data: {
+      label: `${preset.name} — start frame`,
+      config: {
+        intent: imageIntentForStartImage(preset.startImage),
+        style: imageStyleForStartImage(preset.startImage),
+        aspectRatio: aspect,
+      },
+    },
+  });
+  nodes.push({
+    id: higgsId,
+    type: "HiggsfieldImage",
+    position: { x: baseX + col, y: baseY },
+    data: { label: "Start frame (AI)", config: {} },
+  });
+  nodes.push({
+    id: vpId,
+    type: "VideoPromptAgent",
+    position: { x: baseX + col * 2, y: baseY },
+    data: {
+      label: `${preset.name} — video prompt`,
+      config: { presetId: preset.id, cta: preset.copyCta },
+    },
+  });
+  nodes.push({
+    id: seedId,
+    type: "SeedanceVideo",
+    position: { x: baseX + col * 3, y: baseY },
+    data: { label: `Seedance — ${preset.name}`, config: {} },
+  });
+
+  edges.push({ id: `e-${prefix}-src-vimg`, source: sourceId, target: imgId });
+  edges.push({ id: `e-${prefix}-vimg-vhiggs`, source: imgId, target: higgsId });
+  edges.push({ id: `e-${prefix}-vhiggs-vprompt`, source: higgsId, target: vpId });
+  edges.push({ id: `e-${prefix}-vprompt-vseed`, source: vpId, target: seedId });
+
+  return seedId;
+}
 
 type BundleStep = {
   templateId: string;
@@ -89,6 +204,20 @@ function buildBundleNodesEdges(bundle: Bundle) {
     edges.push({ id: `e-cpy-${idx}`, source: "n2", target: tplId });
     edges.push({ id: `e-tpl-${idx}`, source: tplId, target: renderId });
   });
+
+  // Append one video item (motion preset) for bundles that ship video.
+  const presetId = VIDEO_PRESET_BY_BUNDLE[bundle.id];
+  const preset = presetId ? getVideoPreset(presetId) : undefined;
+  if (preset) {
+    const videoY = (bundle.steps.length * rowY) / 2 + rowY;
+    appendVideoStage(nodes, edges, {
+      sourceId: "n2",
+      preset,
+      prefix: "bvid",
+      baseX: colX * 2,
+      baseY: videoY,
+    });
+  }
 
   return { nodes, edges };
 }
@@ -404,6 +533,22 @@ function buildActivityGraph(a: ContentActivity, autom: Automation): BuiltGraph {
     renderIds.push(ry);
   });
 
+  // Optional video item: append a motion-preset clip and feed its terminal
+  // SeedanceVideo node into the same approval / scheduler path as the renders.
+  const vPresetId = PRESET_BY_ACTIVITY[a.id];
+  const vPreset = vPresetId ? getVideoPreset(vPresetId) : undefined;
+  if (vPreset) {
+    const videoY = ((a.templateIds.length - 1) * rowGap) / 2 + rowGap;
+    const seedId = appendVideoStage(nodes, edges, {
+      sourceId: "copy",
+      preset: vPreset,
+      prefix: "act",
+      baseX: col * 2,
+      baseY: videoY,
+    });
+    renderIds.push(seedId);
+  }
+
   let x = col * 4;
   let upstream = renderIds;
   if (needsGate) {
@@ -541,6 +686,20 @@ function buildMatchdaySequence(): BuiltGraph & { fixtureLabel: string } {
       edges.push({ id: `e-${slug}-tpl-${ti}`, source: ty, target: ry });
       renderIds.push(ry);
     });
+
+    // Optional video item for this matchday stage (motion preset).
+    const vPresetId = PRESET_BY_ACTIVITY[a.id];
+    const vPreset = vPresetId ? getVideoPreset(vPresetId) : undefined;
+    if (vPreset) {
+      const seedId = appendVideoStage(nodes, edges, {
+        sourceId: copyId,
+        preset: vPreset,
+        prefix: slug,
+        baseX: col * 2,
+        baseY: baseY + a.templateIds.length * 60 + 60,
+      });
+      renderIds.push(seedId);
+    }
 
     const offset = MATCHDAY_OFFSET_MIN[a.id] ?? 0;
     const offsetLabel = offset === 0 ? "kickoff" : `kickoff${offset > 0 ? "+" : ""}${offset}m`;

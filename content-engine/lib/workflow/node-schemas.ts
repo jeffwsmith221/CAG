@@ -203,8 +203,16 @@ export const NODE_SCHEMAS: NodeSchema[] = [
     description: "Engineers prompts for Seedance 2.0 video gen.",
     inputs: 1,
     outputs: 1,
-    defaults: { duration: 7, motion: "", style: "", cameraMove: "", aspectRatio: "", intent: "" },
+    defaults: { presetId: "", cta: "", duration: 7, motion: "", style: "", cameraMove: "", aspectRatio: "", intent: "" },
     fields: [
+      {
+        key: "presetId",
+        label: "Motion Preset",
+        type: "text",
+        help: "Named preset from the video template library (e.g. matchday-hype, signing-reveal). Seeds style/motion/camera/duration/intent; fields below override.",
+        placeholder: "matchday-hype",
+      },
+      { key: "cta", label: "On-screen Copy / CTA", type: "text", placeholder: "MATCHDAY · {opponent} · {kickoff}" },
       { key: "duration", label: "Duration (sec, 5–10)", type: "number" },
       {
         key: "motion",
@@ -355,8 +363,15 @@ export const NODE_SCHEMAS: NodeSchema[] = [
     description: "Generate video via Seedance 2.0 API.",
     inputs: 1,
     outputs: 1,
-    defaults: { duration: 0, aspectRatio: "", style: "", motion: "", cameraMove: "" },
+    defaults: { presetId: "", duration: 0, aspectRatio: "", style: "", motion: "", cameraMove: "" },
     fields: [
+      {
+        key: "presetId",
+        label: "Motion Preset (standalone)",
+        type: "text",
+        help: "Only used when no upstream Video Prompt Agent is wired. Leave blank when one is.",
+        placeholder: "matchday-hype",
+      },
       {
         key: "duration",
         label: "Duration (sec, override)",
