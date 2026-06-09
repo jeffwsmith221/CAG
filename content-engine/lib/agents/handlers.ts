@@ -171,7 +171,38 @@ const handleManualTrigger: NodeHandler = async ({ inputs, config, log }) => {
 };
 
 const handleScheduledTrigger: NodeHandler = handleManualTrigger;
-const handleWebhookTrigger: NodeHandler = handleManualTrigger;
+
+/**
+ * TriggerWebhook: like the manual trigger, but also resolves a `kickoff`
+ * timestamp at RUN TIME so downstream Schedulers can place stages relative to
+ * a fixture date (e.g. the connected matchday sequence) instead of baking
+ * absolute timestamps at seed time. Resolution priority:
+ *   1. run-input `kickoff` (a real fixture date passed by the caller / feed)
+ *   2. node config `kickoff`
+ *   3. a rolling default of now + `leadMinutes` (default 7 days) so a sequence
+ *      triggered today always schedules its stages into the future.
+ */
+const handleWebhookTrigger: NodeHandler = async ({ inputs, config, log }) => {
+  const merged = mergeInputs(inputs);
+  if (!merged.concept) {
+    merged.concept = asStr(config.concept, merged.concept);
+  }
+  const runInput = merged.meta.runInput as { kickoff?: string } | undefined;
+  const leadRaw = config.leadMinutes;
+  const leadMin =
+    typeof leadRaw === "number"
+      ? leadRaw
+      : typeof leadRaw === "string" && leadRaw.trim() && !Number.isNaN(Number(leadRaw))
+        ? Number(leadRaw)
+        : 7 * 1440;
+  const kickoff =
+    asStr(runInput?.kickoff) ||
+    asStr(config.kickoff) ||
+    new Date(Date.now() + leadMin * 60_000).toISOString();
+  merged.meta.kickoff = kickoff;
+  log(`Webhook trigger fired (concept: "${merged.concept}", kickoff: ${kickoff})`);
+  return [merged];
+};
 /**
  * TriggerResearch: claim the top-ranked unused ContentResearch row and inject
  * it as the seed concept. If the queue is empty, run the agent once to
@@ -528,8 +559,14 @@ const handleHTMLTemplate: NodeHandler = async ({ inputs, config, log }) => {
     const entry = TEMPLATE_REGISTRY[templateId];
     if (entry) {
       const [plat, fmt] = entry.platform.split("-");
-      if (!out.platform && plat) out.platform = plat as Platform;
-      if (!out.format && fmt) out.format = fmt;
+      // The selected template is authoritative for the channel: a workflow
+      // that fans CopyAgent → one HTMLTemplate per platform relies on each
+      // template stamping its OWN platform/format here, otherwise every
+      // branch inherits the CopyAgent default (instagram) and the per-channel
+      // fan-out collapses. Overriding is safe because templates are
+      // platform-specific.
+      if (plat) out.platform = plat as Platform;
+      if (fmt) out.format = fmt;
     }
     log(`HTMLTemplate selected: ${templateId}`);
     return out;
@@ -830,21 +867,42 @@ const handleApprovalGate: NodeHandler = async ({ log }) => {
 const handleScheduler: NodeHandler = async ({ inputs, config, log }) => {
   const mode = asStr(config.mode, "immediate");
   const at = asStr(config.at);
+  // `offsetMin` expresses "publish N minutes relative to the branch's kickoff"
+  // and is resolved at RUN TIME (kickoff comes from the trigger), so a
+  // connected sequence re-run later always schedules into the future instead
+  // of replaying baked-in seed timestamps. Negative = before kickoff.
+  const offsetRaw = config.offsetMin;
+  const offsetMin =
+    typeof offsetRaw === "number"
+      ? offsetRaw
+      : typeof offsetRaw === "string" && offsetRaw.trim() && !Number.isNaN(Number(offsetRaw))
+        ? Number(offsetRaw)
+        : null;
   // Compute an absolute ISO timestamp the scheduler worker can act on.
   // - mode=immediate → null (publish handler runs now)
-  // - mode=schedule  → parse `at`. Accepts an ISO string OR a relative offset
-  //   like "+30m" / "+2h" / "+1d" so workflow authors can express "publish
-  //   thirty minutes after generation finishes".
-  let publishAt: string | null = null;
-  if (mode === "schedule" && at) {
-    publishAt = resolveScheduleAt(at);
-  }
+  // - mode=schedule  → kickoff + offsetMin when set, else parse `at` (ISO or a
+  //   relative offset like "+30m" / "+2h" / "+1d").
   log(
-    `Scheduler set mode=${mode} at=${at || "now"}${publishAt ? ` → ${publishAt}` : ""}`,
+    `Scheduler mode=${mode}${offsetMin !== null ? ` offsetMin=${offsetMin}@kickoff` : at ? ` at=${at}` : ""}`,
   );
   return inputs.map((inp) => {
     const out = cloneCtx(inp);
-    out.meta.schedule = { mode, at, publishAt };
+    let publishAt: string | null = null;
+    if (mode === "schedule") {
+      if (offsetMin !== null) {
+        const kickoffStr = asStr(inp.meta.kickoff);
+        const baseMs = kickoffStr ? Date.parse(kickoffStr) : Date.now();
+        const base = Number.isNaN(baseMs) ? Date.now() : baseMs;
+        publishAt = new Date(base + offsetMin * 60_000).toISOString();
+      } else if (at) {
+        publishAt = resolveScheduleAt(at);
+      }
+    }
+    out.meta.schedule = {
+      mode,
+      at: at || (offsetMin !== null ? `${offsetMin}m@kickoff` : ""),
+      publishAt,
+    };
     return out;
   });
 };

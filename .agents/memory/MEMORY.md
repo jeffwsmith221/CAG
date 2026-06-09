@@ -1,3 +1,3 @@
 - [Content Engine template rendering](content-engine-rendering.md) — puppeteer browser-per-call gotcha + per-request output dirs for multi-template preview.
-- [Content Engine orchestrator constraints](content-engine-orchestrator.md) — ApprovalGate pause breaks after level; approval enforced via null scheduledFor; persistBatch dedupes by platform+language+templateId.
+- [Content Engine orchestrator constraints](content-engine-orchestrator.md) — pause/approval model, persistBatch dedupe key (incl. scheduledFor), HTMLTemplate-authoritative platform, Scheduler offsetMin vs run-time kickoff.
 - [Content Engine template variable contracts](content-engine-template-vars.md) — .variables.json + SAMPLE_VARIABLES keys must match HTML tokens INCLUDING #each/#if roots; naive token grep misses loop vars.

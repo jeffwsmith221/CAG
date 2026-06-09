@@ -31,6 +31,13 @@ export interface RunInput {
   concept: string;
   platforms?: Platform[];
   languages?: Language[];
+  /**
+   * Optional fixture/anchor timestamp (ISO) for sequence-style workflows. The
+   * webhook trigger reads this so downstream Schedulers can place stages
+   * relative to a real kickoff; when omitted the trigger falls back to a
+   * rolling default so re-runs always schedule into the future.
+   */
+  kickoff?: string;
 }
 
 export interface RunLogEntry {
@@ -188,12 +195,17 @@ async function persistBatch(
   );
   if (deliverable.length === 0) return 0;
 
-  // De-dupe by (platform, language, templateId) so identical branches that
-  // converge don't create duplicate items.
+  // De-dupe by (platform, language, templateId, scheduledFor) so identical
+  // branches that converge don't create duplicate items — while still keeping
+  // distinct stages of a connected sequence that happen to reuse a templateId
+  // (e.g. two matchday stages both rendering "instagram/score-update" at
+  // different kickoff offsets). The publish time disambiguates them.
   const seen = new Set<string>();
   const unique: BranchContext[] = [];
   for (const c of deliverable) {
-    const key = `${c.platform ?? "?"}|${c.language ?? "?"}|${c.templateId ?? "?"}`;
+    const sched = c.meta.schedule as { publishAt?: string | null } | undefined;
+    const when = sched?.publishAt ?? "";
+    const key = `${c.platform ?? "?"}|${c.language ?? "?"}|${c.templateId ?? "?"}|${when}`;
     if (seen.has(key)) continue;
     seen.add(key);
     unique.push(c);
@@ -345,6 +357,7 @@ export async function executeWorkflow(
     runInput: {
       platforms: input.platforms ?? [],
       languages: input.languages ?? [],
+      ...(input.kickoff ? { kickoff: input.kickoff } : {}),
     },
   };
   const seedContexts: BranchContext[] = [];

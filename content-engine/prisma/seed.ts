@@ -451,12 +451,18 @@ function activityDescription(a: ContentActivity, autom: Automation): string {
 // ─── Matchday sequence (connected, fixture-keyed) ────────────────────────────
 //
 // The whole matchday pillar runs as ONE connected workflow off a fixture date.
-// Each stage schedules itself relative to kickoff via an absolute timestamp
-// baked at seed time (kickoff = now + 7 days, standing in for the next live
-// fixture from data/research-fixtures/fixtures-results.json until a real feed
-// is wired). Auto stages end in a Scheduler so the schedule worker publishes
-// them when due; review stages end in an ApprovalGate so a human signs off the
-// post-match package before it goes out.
+// Each stage schedules itself relative to kickoff via a run-time offset
+// (Scheduler config.offsetMin): the webhook trigger resolves the kickoff when
+// the workflow actually runs (from a real fixture date passed in, or a rolling
+// 7-day default), so re-runs always schedule into the future instead of
+// replaying baked-in timestamps. Auto stages end in a Scheduler so the
+// schedule worker publishes them when due; review stages end in an ApprovalGate
+// so a human signs off the post-match package before it goes out.
+
+/** Lead time (minutes) before the default rolling kickoff used when no real
+ *  fixture date is supplied at run time. Must exceed the earliest (most
+ *  negative) stage offset so every pre-match stage still lands in the future. */
+const MATCHDAY_DEFAULT_LEAD_MIN = 7 * 1440; // 7 days
 
 /** Minutes relative to kickoff for each matchday stage. */
 const MATCHDAY_OFFSET_MIN: Record<string, number> = {
@@ -474,7 +480,7 @@ const MATCHDAY_OFFSET_MIN: Record<string, number> = {
   "matchday-email": 1440, // FT+~1d
 };
 
-function buildMatchdaySequence(kickoff: Date): BuiltGraph & { fixtureLabel: string } {
+function buildMatchdaySequence(): BuiltGraph & { fixtureLabel: string } {
   const fixtureLabel = "Cagliari vs Roma — Serie A (Unipol Domus)";
   const col = 280;
   const rowGap = 200;
@@ -487,7 +493,13 @@ function buildMatchdaySequence(kickoff: Date): BuiltGraph & { fixtureLabel: stri
     position: { x: 0, y: 0 },
     data: {
       label: "Fixture confirmed",
-      config: { concept: `${fixtureLabel} — kickoff ${kickoff.toISOString()}` },
+      // No baked kickoff: the webhook trigger resolves it at run time from a
+      // supplied fixture date, or falls back to now + leadMinutes so the chain
+      // always schedules into the future.
+      config: {
+        concept: `${fixtureLabel} — matchday`,
+        leadMinutes: MATCHDAY_DEFAULT_LEAD_MIN,
+      },
     },
   });
 
@@ -531,7 +543,7 @@ function buildMatchdaySequence(kickoff: Date): BuiltGraph & { fixtureLabel: stri
     });
 
     const offset = MATCHDAY_OFFSET_MIN[a.id] ?? 0;
-    const publishAt = new Date(kickoff.getTime() + offset * 60_000).toISOString();
+    const offsetLabel = offset === 0 ? "kickoff" : `kickoff${offset > 0 ? "+" : ""}${offset}m`;
 
     if (a.approval === "auto") {
       const schedId = `${slug}-sched`;
@@ -539,7 +551,10 @@ function buildMatchdaySequence(kickoff: Date): BuiltGraph & { fixtureLabel: stri
         id: schedId,
         type: "Scheduler",
         position: { x: col * 4, y: baseY },
-        data: { label: `Schedule @ ${publishAt}`, config: { mode: "schedule", at: publishAt } },
+        data: {
+          label: `Schedule @ ${offsetLabel}`,
+          config: { mode: "schedule", offsetMin: offset },
+        },
       });
       for (const r of renderIds) edges.push({ id: `e-${r}-sched`, source: r, target: schedId });
     } else {
@@ -650,14 +665,14 @@ async function main() {
   }
   console.log(`  Activity workflows: ${activityCount} (${scheduledCount} cron-scheduled)`);
 
-  // Matchday sequence — connected, keyed off the next fixture's kickoff.
-  const kickoff = new Date(Date.now() + 7 * 86_400_000);
-  const seq = buildMatchdaySequence(kickoff);
+  // Matchday sequence — connected, keyed off the next fixture's kickoff,
+  // resolved at run time by the webhook trigger (no baked timestamps).
+  const seq = buildMatchdaySequence();
   const seqData = {
     name: "Matchday Sequence",
     description:
       `Connected matchday chain (announce → preview → countdown → line-up → live → result → ratings → MOTM → quotes → email) keyed off kickoff for ${seq.fixtureLabel}. ` +
-      `Auto stages schedule relative to kickoff (${kickoff.toISOString()}) and publish via the schedule worker; result/ratings/MOTM/quotes/email pause for review.`,
+      `Auto stages schedule relative to kickoff (resolved at run time) and publish via the schedule worker; result/ratings/MOTM/quotes/email pause for review.`,
     trigger: "webhook",
     schedule: null,
     isActive: true,
