@@ -55,6 +55,38 @@ async function activeAccount(platform: string) {
 
 const TEXT_ONLY_CAPABLE = new Set(["x", "linkedin", "facebook", "threads", "reddit", "bluesky"]);
 
+// upload-post only ingests raster images (JPEG/PNG/GIF/WebP) and standard video
+// containers. Anything else (e.g. an SVG) is silently rejected by the networks,
+// so we fail loudly before dispatch when publishing for real.
+const ACCEPTED_IMAGE_EXT = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp"]);
+const ACCEPTED_VIDEO_EXT = new Set([".mp4", ".mov", ".webm"]);
+
+function mediaExtension(url: string): string {
+  const clean = url.split("?")[0].split("#")[0];
+  const dot = clean.lastIndexOf(".");
+  return dot >= 0 ? clean.slice(dot).toLowerCase() : "";
+}
+
+function assertAcceptedImage(url: string): void {
+  const ext = mediaExtension(url);
+  if (!ACCEPTED_IMAGE_EXT.has(ext)) {
+    throw new Error(
+      `Image format "${ext || "unknown"}" is not accepted by upload-post — ` +
+        `convert it to JPEG, PNG, GIF or WebP before publishing (${url}).`,
+    );
+  }
+}
+
+function assertAcceptedVideo(url: string): void {
+  const ext = mediaExtension(url);
+  if (!ACCEPTED_VIDEO_EXT.has(ext)) {
+    throw new Error(
+      `Video format "${ext || "unknown"}" is not accepted by upload-post — ` +
+        `use MP4, MOV or WebM before publishing (${url}).`,
+    );
+  }
+}
+
 /**
  * Dispatch a single item to upload-post. Returns the raw dispatch result plus
  * the resolved profile/provider so the caller can persist a PublishJob.
@@ -80,11 +112,20 @@ async function dispatchUploadPost(
     else if (item.platform === "reddit") extra.subreddit = account.externalId;
   }
 
+  // Hand the post to upload-post's own scheduler when it's planned for the
+  // future: passing `scheduled_date` (ISO-8601 UTC) makes the post land in the
+  // upload-post calendar awaiting its slot instead of publishing immediately.
+  const scheduledDate =
+    item.scheduledFor && item.scheduledFor.getTime() > Date.now()
+      ? item.scheduledFor.toISOString()
+      : null;
+
   const base = {
     user: profile,
     platforms: [item.platform],
     caption,
     title: item.copyText ? item.copyText.split("\n")[0].slice(0, 90) : undefined,
+    scheduledDate,
     extra,
   };
 
@@ -96,6 +137,13 @@ async function dispatchUploadPost(
     throw new Error(
       "Cannot resolve a public media URL (set PUBLIC_BASE_URL or REPLIT_DEV_DOMAIN).",
     );
+  }
+
+  // Validate media formats before we hand them to upload-post (live mode only —
+  // the dev stub serves SVG sample art that never reaches the real API).
+  if (!stub) {
+    if (item.videoPath) assertAcceptedVideo(videoUrl ?? item.videoPath);
+    else if (item.imagePath) assertAcceptedImage(imageUrl ?? item.imagePath);
   }
 
   let result: UploadDispatchResult;

@@ -16,7 +16,8 @@
 
 import { prisma } from "@/lib/db";
 import { publishItem, reconcilePendingJobs } from "@/lib/integrations/publishService";
-import { isPublishablePlatform } from "@/lib/integrations/platforms";
+import { isPublishablePlatform, UPLOAD_POST_PLATFORMS } from "@/lib/integrations/platforms";
+import { isUploadPostStubMode } from "@/lib/integrations/uploadPost";
 
 const TICK_MS = 60_000;
 
@@ -82,12 +83,22 @@ export async function tickOnce(now: Date = new Date()): Promise<{
   // 1. Reconcile in-flight upload-post jobs first.
   const reconciled = await reconcilePendingJobs();
 
-  // 2. Dispatch newly-due items that don't already have an active job.
+  // 2. Dispatch items that need to go out, skipping any with an active job:
+  //    - any platform whose scheduledFor has passed → publish now, and
+  //    - (live mode only) upload-post items scheduled for the future → hand off
+  //      early so they land in upload-post's own calendar with a `scheduled_date`
+  //      and await their slot there. In stub/dev we keep the publish-when-due
+  //      behaviour so the calendar reads naturally offline.
+  const scheduleOr: Array<Record<string, unknown>> = [{ scheduledFor: { lte: now } }];
+  if (!isUploadPostStubMode()) {
+    scheduleOr.push({ platform: { in: [...UPLOAD_POST_PLATFORMS] } });
+  }
   const due = await prisma.contentItem.findMany({
     where: {
-      scheduledFor: { lte: now, not: null },
+      scheduledFor: { not: null },
       status: { in: ["approved", "ready"] },
       publishJobs: { none: { status: { in: ["queued", "processing", "published"] } } },
+      OR: scheduleOr,
     },
     select: { id: true },
     take: 50,

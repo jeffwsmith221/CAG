@@ -24,3 +24,21 @@ the current file — the exact filename carries a timestamp and may change if re
 **How to apply:** start any future upload-post feature work by reading the attached
 docs file rather than guessing endpoint shapes; verify the live contract there since
 the external API can change.
+
+# Scheduling hand-off model (decision)
+Future-scheduled posts are handed to upload-post's OWN calendar, not held by the
+engine. When an approved item has a future `scheduledFor`, dispatch passes
+`scheduled_date` (ISO-8601 UTC, must be future & within 1 year) so the post sits in
+upload-post awaiting its slot; the engine only reconciles status via `job_id`.
+**Why:** the user wants posts "placed in that app awaiting the schedule and approval"
+rather than the engine waiting locally then publishing immediately.
+**How to apply:** the worker only does this early hand-off in LIVE mode
+(`!isUploadPostStubMode()`); in stub/dev it keeps publish-when-due so the calendar
+reads naturally offline. Don't "fix" the stub to dispatch future items early.
+
+# Media format requirement
+upload-post accepts images as JPEG/PNG/GIF/WebP and video as MP4/MOV/WebM — **SVG is
+rejected by every network**. Production media is already fine (templates render to PNG
+via puppeteer; video is MP4); SVG only appears in the dev stub, which never hits the
+real API. `publishService` guards formats in live mode only (extension-based — our own
+URLs always carry real extensions).
