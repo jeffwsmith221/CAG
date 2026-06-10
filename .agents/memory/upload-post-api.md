@@ -47,6 +47,26 @@ had a `JeffDAIS` profile with LinkedIn connected).
 `GET /api/uploadposts/schedule`, then cancel with
 `DELETE /api/uploadposts/schedule/<job_id>` (returns 200) — nothing ever publishes.
 
+# Dev media is publicly fetchable by upload-post
+`absoluteAssetUrl` builds `https://$REPLIT_DEV_DOMAIN/ce/<asset>` (PUBLIC_BASE_URL
+overrides). In this repl the dev domain (externalPort 80 → Express on :5000) proxies
+`/ce/*` to Next on :3000, so generated PNGs ARE reachable over the public internet —
+upload-post can fetch workflow-rendered media in dev, not just production. So a full
+image post (not only text-only) can be live-tested without deploying. (Next on :3000
+serves assets at `/generated/...`; the public path needs the `/ce` prefix.)
+
+# Double-dispatch guard is NOT atomic (duplicate-post race)
+`publishItem`'s guard (`findFirst` active PublishJob → dispatch → create PublishJob)
+straddles the upload-post network call, so two concurrent dispatchers both pass the
+guard before either inserts its row → TWO scheduled posts for one ContentItem.
+**Why:** seen live — the schedule worker tick and a separate manual `publishItem`
+ran ~2s apart and each created a job/calendar entry for the same item.
+**How to apply:** any concurrent dispatch path (worker tick + "Publish now" button,
+or double-clicks) can duplicate-post. A real fix needs an atomic claim (e.g. reserve
+the PublishJob row in a write txn BEFORE the network call, or a unique constraint),
+not the current check-then-act. Until fixed, don't run a manual publish while the
+live worker is running.
+
 # Media format requirement
 upload-post accepts images as JPEG/PNG/GIF/WebP and video as MP4/MOV/WebM — **SVG is
 rejected by every network**. Production media is already fine (templates render to PNG
