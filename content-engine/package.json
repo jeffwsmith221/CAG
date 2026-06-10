@@ -11,7 +11,8 @@
     "db:migrate": "prisma migrate dev",
     "db:seed": "DATABASE_URL=\"file:$PWD/prisma/cagliari-content.db\" tsx prisma/seed.ts",
     "db:studio": "prisma studio",
-    "render:smoke": "tsx scripts/render-smoke.ts"
+    "render:smoke": "tsx scripts/render-smoke.ts",
+    "social:smoke": "tsx scripts/social-publishing-smoke.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

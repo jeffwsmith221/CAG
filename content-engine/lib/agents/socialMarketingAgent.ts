@@ -97,7 +97,7 @@ function tryParseJson(raw: string): unknown {
   }
 }
 
-interface CandidateItem {
+export interface CandidateItem {
   id: string;
   platform: string;
   language: string;
@@ -107,7 +107,7 @@ interface CandidateItem {
   hasMedia: boolean;
 }
 
-interface CandidateConcept {
+export interface CandidateConcept {
   id: string;
   topic: string;
   data: string;
@@ -183,7 +183,7 @@ function buildUserPrompt(
  * Deterministic stub planner: round-robin the candidate items (or concepts)
  * across platforms, spreading them one per (roughly) half-day over the horizon.
  */
-function buildStubPlan(
+export function buildStubPlan(
   ctx: SocialPlanContext,
   items: CandidateItem[],
   concepts: CandidateConcept[],

@@ -18,7 +18,9 @@ const LANGS = [
  */
 export function ScheduleComposer({ onCreated }: { onCreated?: () => void }) {
   const [open, setOpen] = useState(false);
-  const [platform, setPlatform] = useState<PublishablePlatform>(PUBLISHABLE_PLATFORMS[0]);
+  const [platforms, setPlatforms] = useState<PublishablePlatform[]>([
+    PUBLISHABLE_PLATFORMS[0],
+  ]);
   const [language, setLanguage] = useState("en");
   const [copyText, setCopyText] = useState("");
   const [hashtags, setHashtags] = useState("");
@@ -36,16 +38,23 @@ export function ScheduleComposer({ onCreated }: { onCreated?: () => void }) {
     setScheduledFor("");
   };
 
+  const togglePlatform = (p: PublishablePlatform) => {
+    setPlatforms((prev) =>
+      prev.includes(p) ? prev.filter((x) => x !== p) : [...prev, p],
+    );
+  };
+
   const submit = async () => {
     setSaving(true);
     setError(null);
     setOkMsg(null);
     try {
+      if (platforms.length === 0) throw new Error("Select at least one platform");
       const res = await fetch("/ce/api/content/schedule", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          platform,
+          platforms,
           language,
           copyText,
           hashtags,
@@ -56,7 +65,8 @@ export function ScheduleComposer({ onCreated }: { onCreated?: () => void }) {
       });
       const json = await res.json();
       if (!json.success) throw new Error(json.error?.message ?? "Failed to create");
-      setOkMsg("Post created.");
+      const n = json.data?.created?.length ?? 1;
+      setOkMsg(`Created ${n} post${n === 1 ? "" : "s"}.`);
       reset();
       onCreated?.();
     } catch (e) {
@@ -88,22 +98,32 @@ export function ScheduleComposer({ onCreated }: { onCreated?: () => void }) {
               {okMsg}
             </div>
           )}
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block">
-              <span className="text-xs text-white/50">Platform</span>
-              <select
-                value={platform}
-                onChange={(e) => setPlatform(e.target.value as PublishablePlatform)}
-                className="mt-1 w-full rounded-md border border-white/10 bg-[#15151b] px-3 py-2 text-sm text-white"
-              >
-                {PUBLISHABLE_PLATFORMS.map((p) => (
-                  <option key={p} value={p}>
-                    {PLATFORM_LABELS[p]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="block">
+          <div className="grid gap-4">
+            <div className="block">
+              <span className="text-xs text-white/50">
+                Target platforms ({platforms.length} selected)
+              </span>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {PUBLISHABLE_PLATFORMS.map((p) => {
+                  const on = platforms.includes(p);
+                  return (
+                    <button
+                      key={p}
+                      type="button"
+                      onClick={() => togglePlatform(p)}
+                      className={`rounded-md border px-3 py-1.5 text-xs font-semibold transition ${
+                        on
+                          ? "border-emerald-400/60 bg-emerald-500/15 text-emerald-200"
+                          : "border-white/10 bg-[#15151b] text-white/60 hover:bg-white/5"
+                      }`}
+                    >
+                      {PLATFORM_LABELS[p]}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <label className="block sm:max-w-xs">
               <span className="text-xs text-white/50">Language</span>
               <select
                 value={language}

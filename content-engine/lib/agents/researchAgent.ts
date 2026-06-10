@@ -101,6 +101,7 @@ function tryParseJson(raw: string): unknown {
 }
 
 function buildSystemPrompt(): string {
+  const platformExample = `(${ALL_PLATFORMS.join("|")})[]`;
   return [
     "You are the Research Agent for Cagliari Calcio's content engine.",
     "You receive a batch of fresh signals (fixtures, results, trending hashtags,",
@@ -124,7 +125,7 @@ function buildSystemPrompt(): string {
     {
       "topic":              string,
       "angle":              string,
-      "suggestedPlatforms": (instagram|tiktok|facebook|x|weibo|email|video)[],
+      "suggestedPlatforms": ${platformExample},
       "suggestedFormats":   string[],
       "suggestedFocus":     string,
       "hashtags":           string[],

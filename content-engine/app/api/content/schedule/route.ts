@@ -96,7 +96,10 @@ export async function GET(req: NextRequest) {
 }
 
 interface ComposeBody {
+  /** Single platform (legacy). Prefer `platforms` for multi-target fan-out. */
   platform?: string;
+  /** Target platforms — one scheduled item is created per platform. */
+  platforms?: string[];
   language?: string;
   copyText?: string;
   hashtags?: string;
@@ -110,9 +113,11 @@ interface ComposeBody {
 /**
  * POST /api/content/schedule
  *
- * Compose a brand-new scheduled item from the calendar composer. Items are
+ * Compose brand-new scheduled item(s) from the calendar composer. Accepts one
+ * or more `platforms` and fans out, creating one ContentItem per platform so
+ * the same caption/media can be published across multiple channels. Items are
  * attached to the singleton manual batch. With a future `scheduledFor` and
- * status=approved, the schedule worker will publish it automatically.
+ * status=approved, the schedule worker will publish each automatically.
  */
 export async function POST(req: NextRequest) {
   let body: ComposeBody = {};
@@ -122,12 +127,24 @@ export async function POST(req: NextRequest) {
     return fail("invalid_json", "Body must be JSON", 400);
   }
 
-  const platform = (body.platform ?? "").trim();
+  // Accept either `platforms: string[]` (preferred) or legacy `platform: string`.
+  const rawPlatforms = Array.isArray(body.platforms)
+    ? body.platforms
+    : body.platform
+      ? [body.platform]
+      : [];
+  const platforms = Array.from(
+    new Set(rawPlatforms.map((p) => (p ?? "").trim()).filter(Boolean)),
+  );
   const language = body.language === "it" ? "it" : "en";
   const copyText = (body.copyText ?? "").trim();
 
-  if (!isPublishablePlatform(platform)) {
-    return fail("invalid_platform", `Unsupported platform: ${platform}`, 400);
+  if (platforms.length === 0) {
+    return fail("missing_field", "At least one platform is required", 400);
+  }
+  const invalid = platforms.filter((p) => !isPublishablePlatform(p));
+  if (invalid.length > 0) {
+    return fail("invalid_platform", `Unsupported platform(s): ${invalid.join(", ")}`, 400);
   }
   if (!copyText) return fail("missing_field", "copyText is required", 400);
 
@@ -144,24 +161,31 @@ export async function POST(req: NextRequest) {
 
   try {
     const batchId = await ensureManualBatch();
-    const item = await prisma.contentItem.create({
-      data: {
-        batchId,
-        platform,
-        format: "manual",
-        language,
-        templateId: "manual",
-        copyText,
-        hashtags: body.hashtags?.trim() || null,
-        htmlContent: "",
-        imagePath: body.imagePath?.trim() || null,
-        videoPath: body.videoPath?.trim() || null,
-        status,
-        scheduledFor,
-        metadata: JSON.stringify({ source: "composer" }),
-      },
-    });
-    return ok({ id: item.id, status: item.status }, { status: 201 });
+    const created = await prisma.$transaction(
+      platforms.map((platform) =>
+        prisma.contentItem.create({
+          data: {
+            batchId,
+            platform,
+            format: "manual",
+            language,
+            templateId: "manual",
+            copyText,
+            hashtags: body.hashtags?.trim() || null,
+            htmlContent: "",
+            imagePath: body.imagePath?.trim() || null,
+            videoPath: body.videoPath?.trim() || null,
+            status,
+            scheduledFor,
+            metadata: JSON.stringify({ source: "composer" }),
+          },
+        }),
+      ),
+    );
+    return ok(
+      { created: created.map((i) => ({ id: i.id, platform: i.platform, status: i.status })) },
+      { status: 201 },
+    );
   } catch (e) {
     return fail("compose_failed", (e as Error).message, 500);
   }
