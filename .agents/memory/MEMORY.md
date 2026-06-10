@@ -2,3 +2,4 @@
 - [Video motion presets](video-presets.md) — typed preset library; resolve in handlers (keep engineerVideoPrompt pure), one clip/workflow to dodge dedupe.
 - [Content Engine orchestrator constraints](content-engine-orchestrator.md) — pause/approval model, persistBatch dedupe key (incl. scheduledFor), HTMLTemplate-authoritative platform, Scheduler offsetMin vs run-time kickoff.
 - [Content Engine template variable contracts](content-engine-template-vars.md) — .variables.json + SAMPLE_VARIABLES keys must match HTML tokens INCLUDING #each/#if roots; naive token grep misses loop vars.
+- [Content Engine Next.js gotchas](content-engine-nextjs-gotchas.md) — never `next build` while dev workflow runs (corrupts .next); new API routes need middleware prefix AND matcher to be auth-gated.

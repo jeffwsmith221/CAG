@@ -1,11 +1,13 @@
 /**
  * In-memory schedule worker.
  *
- * Ticks every minute, finds approved ContentItems whose `scheduledFor` time
- * has passed, and dispatches them to the platform-specific publish stubs in
- * `lib/integrations/social.ts`. Successful publishes mark the item as
- * `published` and record the stub result (post id + timestamp) into
- * `metadata.publish.<platform>`.
+ * Each tick does two things:
+ *   1. Dispatch: find approved/ready ContentItems whose `scheduledFor` has
+ *      passed and that have no active PublishJob, and dispatch them through
+ *      the publish service (`publishItem`). upload-post posts are asynchronous,
+ *      so dispatch creates a PublishJob in `queued`/`processing`.
+ *   2. Reconcile: poll every pending upload-post PublishJob via the status
+ *      endpoint and mark the item `published`/`failed` accordingly.
  *
  * This is intentionally simple — no Redis, no BullMQ, no cross-process
  * coordination. The worker is bound to a single Next.js server process and
@@ -13,7 +15,8 @@
  */
 
 import { prisma } from "@/lib/db";
-import { getPublisher } from "@/lib/integrations/social";
+import { publishItem, reconcilePendingJobs } from "@/lib/integrations/publishService";
+import { isPublishablePlatform } from "@/lib/integrations/platforms";
 
 const TICK_MS = 60_000;
 
@@ -22,93 +25,80 @@ let running = false;
 let started = false;
 
 /**
- * Process a single due item: call the right publisher, mark the item as
- * `published`, and persist the publish result into metadata.
+ * Dispatch a single due item through the publish service. Items with an
+ * unknown platform are marked failed so they stop being retried every tick.
  */
-async function publishOne(itemId: string): Promise<void> {
+async function dispatchOne(itemId: string): Promise<void> {
   const item = await prisma.contentItem.findUnique({ where: { id: itemId } });
   if (!item) return;
   if (item.status === "published") return;
-  const publisher = getPublisher(item.platform);
-  if (!publisher) {
-    // Unknown platform — mark failed so it stops being retried every tick.
+
+  if (!isPublishablePlatform(item.platform)) {
     await prisma.contentItem.update({
       where: { id: item.id },
       data: { status: "failed" },
     });
     return;
   }
-  let meta: Record<string, unknown> = {};
-  try {
-    meta = JSON.parse(item.metadata || "{}");
-  } catch {
-    meta = {};
-  }
 
   try {
-    const result = await publisher({
-      itemId: item.id,
-      platform: item.platform as
-        | "instagram"
-        | "facebook"
-        | "x"
-        | "weibo"
-        | "email",
-      caption: item.copyText,
-      hashtags: item.hashtags ?? undefined,
-      imageUrl: item.imagePath,
-      videoUrl: item.videoPath,
-    });
+    const summary = await publishItem(item.id);
+    // eslint-disable-next-line no-console
+    console.log(
+      `[scheduler] dispatched ${item.platform}/${item.id} → ${summary.status}` +
+        (summary.stub ? " (stub)" : ""),
+    );
+  } catch (err) {
+    // Hard dispatch error (e.g. no connected account, unreachable media URL):
+    // mark the item failed so we don't hammer the API every tick.
+    // eslint-disable-next-line no-console
+    console.error(`[scheduler] dispatch failed for ${item.id}:`, (err as Error).message);
+    let meta: Record<string, unknown> = {};
+    try {
+      meta = JSON.parse(item.metadata || "{}");
+    } catch {
+      meta = {};
+    }
     const publishMeta = (meta.publish as Record<string, unknown> | undefined) ?? {};
-    publishMeta[item.platform] = result;
+    publishMeta[item.platform] = {
+      error: (err as Error).message,
+      failedAt: new Date().toISOString(),
+    };
     meta.publish = publishMeta;
     await prisma.contentItem.update({
       where: { id: item.id },
-      data: {
-        status: "published",
-        publishedAt: new Date(result.publishedAt),
-        metadata: JSON.stringify(meta),
-      },
+      data: { status: "failed", metadata: JSON.stringify(meta) },
     });
-    // eslint-disable-next-line no-console
-    console.log(
-      `[scheduler] published ${item.platform}/${item.id} → ${result.postId}${
-        result.stub ? " (stub)" : ""
-      }`,
-    );
-  } catch (err) {
-    // Don't change item status on transient publish failure — the next tick
-    // will retry. Just log it.
-    // eslint-disable-next-line no-console
-    console.error(
-      `[scheduler] publish failed for ${item.id}:`,
-      (err as Error).message,
-    );
   }
 }
 
 /**
- * Run a single tick: find all approved items whose scheduledFor is in the
- * past and dispatch each through the publish stubs.
+ * Run a single tick: reconcile pending jobs, then dispatch newly-due items.
  */
 export async function tickOnce(now: Date = new Date()): Promise<{
   picked: number;
+  reconciled: { checked: number; published: number; failed: number };
 }> {
+  // 1. Reconcile in-flight upload-post jobs first.
+  const reconciled = await reconcilePendingJobs();
+
+  // 2. Dispatch newly-due items that don't already have an active job.
   const due = await prisma.contentItem.findMany({
     where: {
       scheduledFor: { lte: now, not: null },
       status: { in: ["approved", "ready"] },
+      publishJobs: { none: { status: { in: ["queued", "processing", "published"] } } },
     },
     select: { id: true },
     take: 50,
   });
   for (const row of due) {
-    // Sequential publish keeps stub log output deterministic and avoids
-    // hammering downstream APIs when the integrations go live.
+    // Sequential dispatch keeps log output deterministic and avoids hammering
+    // the upload-post API.
     // eslint-disable-next-line no-await-in-loop
-    await publishOne(row.id);
+    await dispatchOne(row.id);
   }
-  return { picked: due.length };
+  return { picked: due.length, reconciled };
 }
 
 async function tickGuarded(): Promise<void> {

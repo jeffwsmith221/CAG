@@ -21,6 +21,8 @@ export function AdminShell({ pendingApprovals = 0, children }: AdminShellProps) 
     { href: "/admin/dashboard", label: t.nav.dashboard, key: "dashboard" },
     { href: "/admin/content", label: t.nav.content, key: "content" },
     { href: "/admin/schedule", label: t.nav.schedule, key: "schedule" },
+    { href: "/admin/social/plans", label: t.nav.plans, key: "plans" },
+    { href: "/admin/social", label: t.nav.social, key: "social" },
     { href: "/admin/workflows", label: t.nav.workflows, key: "workflows" },
     { href: "/admin/templates", label: t.nav.templates, key: "templates" },
   ];

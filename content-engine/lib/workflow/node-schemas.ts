@@ -1,13 +1,7 @@
 import type { NodeSchema } from "./types";
+import { PLATFORM_OPTIONS } from "@/lib/integrations/platforms";
 
-const platformOptions = [
-  { value: "instagram", label: "Instagram" },
-  { value: "tiktok", label: "TikTok" },
-  { value: "facebook", label: "Facebook" },
-  { value: "x", label: "X / Twitter" },
-  { value: "weibo", label: "Weibo" },
-  { value: "email", label: "Email" },
-];
+const platformOptions = PLATFORM_OPTIONS;
 
 const languageOptions = [
   { value: "en", label: "English" },
@@ -578,6 +572,26 @@ export const NODE_SCHEMAS: NodeSchema[] = [
         label: "Platforms",
         type: "multiselect",
         required: true,
+        options: platformOptions,
+      },
+    ],
+  },
+  {
+    type: "SocialPlan",
+    category: "output",
+    label: "Social Marketing Agent",
+    description: "Propose a multi-platform publishing plan for human approval.",
+    inputs: 1,
+    outputs: 1,
+    defaults: { objective: "", horizonDays: 7, maxPosts: 7, platforms: [] },
+    fields: [
+      { key: "objective", label: "Objective", type: "text", placeholder: "e.g. match-day hype, jersey drop" },
+      { key: "horizonDays", label: "Horizon (days)", type: "number" },
+      { key: "maxPosts", label: "Max Posts", type: "number" },
+      {
+        key: "platforms",
+        label: "Platforms (optional)",
+        type: "multiselect",
         options: platformOptions,
       },
     ],

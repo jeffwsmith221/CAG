@@ -20,6 +20,8 @@ export interface Messages {
     schedule: string;
     workflows: string;
     templates: string;
+    social: string;
+    plans: string;
     signOut: string;
   };
   schedule: {
@@ -56,6 +58,8 @@ const en: Messages = {
     schedule: "Schedule",
     workflows: "Workflows",
     templates: "Templates",
+    social: "Accounts",
+    plans: "Plans",
     signOut: "Sign out",
   },
   schedule: {
@@ -92,6 +96,8 @@ const it: Messages = {
     schedule: "Calendario",
     workflows: "Flussi",
     templates: "Modelli",
+    social: "Account",
+    plans: "Piani",
     signOut: "Esci",
   },
   schedule: {

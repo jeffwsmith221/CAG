@@ -72,6 +72,84 @@ model ContentItem {
   scheduledFor DateTime?
   metadata     String       @default("{}") // JSON
   createdAt    DateTime     @default(now())
+  publishJobs  PublishJob[]
+}
+
+/// A connected publishing destination. For upload-post platforms this maps a
+/// platform to an upload-post *profile* (the `user` param) plus any extra id
+/// the network needs (Facebook page id, Pinterest board id, Reddit subreddit).
+/// Replaces the old per-platform env-token checks.
+model SocialAccount {
+  id          String   @id @default(cuid())
+  platform    String   // upload-post platform value (instagram, tiktok, ...)
+  displayName String   // friendly label shown in the admin UI
+  profile     String   // upload-post profile username (the `user` param)
+  externalId  String?  // facebook_page_id | pinterest_board_id | subreddit
+  active      Boolean  @default(true)
+  metadata    String   @default("{}") // JSON
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([platform, active])
+}
+
+/// Tracks a single platform publish attempt through upload-post's asynchronous
+/// pipeline: queued → processing → published | failed. The schedule worker
+/// reconciles `processing` jobs by polling the upload-post status endpoint.
+model PublishJob {
+  id        String      @id @default(cuid())
+  itemId    String
+  item      ContentItem @relation(fields: [itemId], references: [id])
+  platform  String
+  provider  String      @default("upload-post") // upload-post | stub | weibo | email
+  requestId String?     // upload-post request_id (async upload)
+  jobId     String?     // upload-post job_id (scheduled post)
+  status    String      @default("queued") // queued | processing | published | failed
+  postId    String?
+  postUrl   String?
+  error     String?
+  attempts  Int         @default(0)
+  raw       String      @default("{}") // JSON: last status payload
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@index([status])
+  @@index([itemId])
+}
+
+/// A proposed publishing plan produced by the Social Marketing Agent. Holds a
+/// set of PlannedPosts awaiting human review before they hit the calendar.
+model PublishPlan {
+  id          String        @id @default(cuid())
+  title       String
+  status      String        @default("proposed") // proposed | approved | rejected | committed
+  rationale   String?
+  horizonDays Int           @default(7)
+  call        String        @default("{}") // JSON: agent call log
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  posts       PlannedPost[]
+}
+
+/// A single agent-proposed post inside a PublishPlan. On approval+commit it
+/// becomes (or updates) a scheduled ContentItem.
+model PlannedPost {
+  id              String      @id @default(cuid())
+  planId          String
+  plan            PublishPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  itemId          String?     // source ContentItem (if planning existing content)
+  researchId      String?     // or a ContentResearch concept id
+  platform        String
+  scheduledFor    DateTime
+  caption         String      @default("")
+  hashtags        String      @default("")
+  rationale       String?
+  status          String      @default("proposed") // proposed | approved | rejected | committed
+  committedItemId String?     // ContentItem created/updated on commit
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  @@index([planId])
 }
 
 model Template {

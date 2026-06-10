@@ -6,8 +6,14 @@
 export type Platform =
   | "instagram"
   | "tiktok"
+  | "youtube"
+  | "linkedin"
   | "facebook"
   | "x"
+  | "threads"
+  | "pinterest"
+  | "bluesky"
+  | "reddit"
   | "weibo"
   | "email"
   | "video";
@@ -110,6 +116,72 @@ export const PLATFORM_CONSTRAINTS: Record<Platform, PlatformConstraints> = {
     altTextMax: 200,
     maxHashtags: 6,
     emojiBudget: "medium",
+    formality: "neutral",
+  },
+  youtube: {
+    captionMax: 5000,
+    headlineMax: 100,
+    subheadlineMax: 140,
+    bodyMax: 1500,
+    ctaMax: 30,
+    altTextMax: 200,
+    maxHashtags: 8,
+    emojiBudget: "low",
+    formality: "neutral",
+  },
+  linkedin: {
+    captionMax: 3000,
+    headlineMax: 90,
+    subheadlineMax: 140,
+    bodyMax: 1300,
+    ctaMax: 30,
+    altTextMax: 200,
+    maxHashtags: 5,
+    emojiBudget: "low",
+    formality: "formal",
+  },
+  threads: {
+    captionMax: 500,
+    headlineMax: 50,
+    subheadlineMax: 80,
+    bodyMax: 480,
+    ctaMax: 20,
+    altTextMax: 200,
+    maxHashtags: 5,
+    emojiBudget: "medium",
+    formality: "casual",
+  },
+  pinterest: {
+    captionMax: 500,
+    headlineMax: 100,
+    subheadlineMax: 120,
+    bodyMax: 480,
+    ctaMax: 24,
+    altTextMax: 200,
+    maxHashtags: 8,
+    emojiBudget: "low",
+    formality: "neutral",
+  },
+  bluesky: {
+    captionMax: 300,
+    headlineMax: 50,
+    subheadlineMax: 80,
+    bodyMax: 280,
+    ctaMax: 20,
+    altTextMax: 200,
+    maxHashtags: 4,
+    emojiBudget: "medium",
+    formality: "casual",
+  },
+  reddit: {
+    captionMax: 4000,
+    headlineMax: 300,
+    subheadlineMax: 300,
+    bodyMax: 2000,
+    ctaMax: 40,
+    altTextMax: 200,
+    maxHashtags: 0,
+    emojiBudget: "low",
     formality: "neutral",
   },
 };

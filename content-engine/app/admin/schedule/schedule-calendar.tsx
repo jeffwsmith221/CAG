@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useLocale } from "@/lib/i18n/useLocale";
 import { assetUrl } from "@/lib/asset-url";
+import { PLATFORM_COLORS, PUBLISHABLE_PLATFORMS } from "@/lib/integrations/platforms";
+import { ScheduleComposer } from "./schedule-composer";
 
 interface ScheduleItem {
   id: string;
@@ -21,16 +23,10 @@ interface ScheduleItem {
   publishedAt: string | null;
 }
 
-const PLATFORM_COLORS: Record<string, string> = {
-  instagram: "#E1306C",
-  facebook: "#1877F2",
-  x: "#1DA1F2",
-  weibo: "#E6162D",
-  email: "#F59E0B",
-  tiktok: "#69C9D0",
-};
+const PLATFORMS = [...PUBLISHABLE_PLATFORMS];
 
-const PLATFORMS = ["instagram", "facebook", "x", "weibo", "email", "tiktok"];
+const platformColor = (p: string): string =>
+  (PLATFORM_COLORS as Record<string, string>)[p] || "#888";
 
 function startOfMonth(d: Date): Date {
   const r = new Date(d);
@@ -226,6 +222,7 @@ export function ScheduleCalendar() {
           <h1 className="mt-1 text-2xl font-bold sm:text-3xl">{t.schedule.title}</h1>
           <p className="mt-1 text-sm text-white/60">{t.schedule.subtitle}</p>
         </div>
+        <ScheduleComposer onCreated={() => void load()} />
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -386,7 +383,7 @@ export function ScheduleCalendar() {
                           >
                             <span
                               className="mt-0.5 inline-block h-2 w-2 shrink-0 rounded-full"
-                              style={{ background: PLATFORM_COLORS[item.platform] || "#888" }}
+                              style={{ background: platformColor(item.platform) }}
                             />
                             <div className="min-w-0 flex-1">
                               <div className="text-[10px] font-semibold uppercase tracking-wider text-white/55">
@@ -464,7 +461,7 @@ export function ScheduleCalendar() {
                       className={`inline-block h-2.5 w-2.5 rounded-full ${
                         item.status === "published" ? "ring-2 ring-white/30" : ""
                       }`}
-                      style={{ background: PLATFORM_COLORS[item.platform] || "#888" }}
+                      style={{ background: platformColor(item.platform) }}
                     />
                   ))}
                   {dayItems.length > 8 && (
@@ -562,7 +559,7 @@ function DayDrawer({
                 >
                   <span
                     className="inline-block h-3 w-3 shrink-0 rounded-full"
-                    style={{ background: PLATFORM_COLORS[item.platform] || "#888" }}
+                    style={{ background: platformColor(item.platform) }}
                   />
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-medium text-white">
@@ -615,7 +612,7 @@ function ItemDrawer({
           <div className="flex items-center gap-2">
             <span
               className="inline-block h-3 w-3 rounded-full"
-              style={{ background: PLATFORM_COLORS[item.platform] || "#888" }}
+              style={{ background: platformColor(item.platform) }}
             />
             <span className="text-sm font-bold uppercase tracking-wider text-white/70">
               {item.platform}

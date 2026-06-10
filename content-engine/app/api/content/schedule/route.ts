@@ -3,6 +3,8 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { ok, fail } from "@/lib/response";
 import { ensureBootstrapped } from "@/lib/bootstrap";
+import { ensureManualBatch } from "@/lib/composer";
+import { isPublishablePlatform } from "@/lib/integrations/platforms";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -90,5 +92,77 @@ export async function GET(req: NextRequest) {
     );
   } catch (e) {
     return fail("schedule_list_failed", (e as Error).message, 500);
+  }
+}
+
+interface ComposeBody {
+  platform?: string;
+  language?: string;
+  copyText?: string;
+  hashtags?: string;
+  imagePath?: string | null;
+  videoPath?: string | null;
+  scheduledFor?: string | null;
+  /** "approved" → eligible for the worker; "ready" → needs approval first. */
+  status?: string;
+}
+
+/**
+ * POST /api/content/schedule
+ *
+ * Compose a brand-new scheduled item from the calendar composer. Items are
+ * attached to the singleton manual batch. With a future `scheduledFor` and
+ * status=approved, the schedule worker will publish it automatically.
+ */
+export async function POST(req: NextRequest) {
+  let body: ComposeBody = {};
+  try {
+    body = (await req.json()) as ComposeBody;
+  } catch {
+    return fail("invalid_json", "Body must be JSON", 400);
+  }
+
+  const platform = (body.platform ?? "").trim();
+  const language = body.language === "it" ? "it" : "en";
+  const copyText = (body.copyText ?? "").trim();
+
+  if (!isPublishablePlatform(platform)) {
+    return fail("invalid_platform", `Unsupported platform: ${platform}`, 400);
+  }
+  if (!copyText) return fail("missing_field", "copyText is required", 400);
+
+  let scheduledFor: Date | null = null;
+  if (body.scheduledFor) {
+    const d = new Date(body.scheduledFor);
+    if (Number.isNaN(d.getTime())) {
+      return fail("invalid_scheduled_for", "scheduledFor must be a valid ISO datetime", 400);
+    }
+    scheduledFor = d;
+  }
+
+  const status = body.status === "approved" ? "approved" : "ready";
+
+  try {
+    const batchId = await ensureManualBatch();
+    const item = await prisma.contentItem.create({
+      data: {
+        batchId,
+        platform,
+        format: "manual",
+        language,
+        templateId: "manual",
+        copyText,
+        hashtags: body.hashtags?.trim() || null,
+        htmlContent: "",
+        imagePath: body.imagePath?.trim() || null,
+        videoPath: body.videoPath?.trim() || null,
+        status,
+        scheduledFor,
+        metadata: JSON.stringify({ source: "composer" }),
+      },
+    });
+    return ok({ id: item.id, status: item.status }, { status: 201 });
+  } catch (e) {
+    return fail("compose_failed", (e as Error).message, 500);
   }
 }

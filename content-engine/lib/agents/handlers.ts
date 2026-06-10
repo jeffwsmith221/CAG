@@ -48,6 +48,11 @@ import {
   isSeedanceStubMode,
   type SeedanceJobUpdate,
 } from "@/lib/integrations/seedance";
+import {
+  isPublishablePlatform,
+  type PublishablePlatform,
+} from "@/lib/integrations/platforms";
+import { runSocialMarketingAgent } from "@/lib/agents/socialMarketingAgent";
 
 export type NodeType =
   | "TriggerManual"
@@ -71,6 +76,7 @@ export type NodeType =
   | "ApprovalGate"
   | "Scheduler"
   | "Publish"
+  | "SocialPlan"
   | "Storage"
   | "Notify";
 
@@ -971,7 +977,10 @@ const handlePublish: NodeHandler = async ({ inputs, config, log }) => {
   // schedule worker pick it up when the time arrives. Immediate mode (or
   // no scheduler upstream) publishes inline here.
   const dryRun = asStr(config.dryRun) === "true";
-  const { getPublisher } = await import("@/lib/integrations/social");
+  const { publishSeparate } = await import("@/lib/integrations/social");
+  const { isUploadPostPlatform, isSeparatePlatform } = await import(
+    "@/lib/integrations/platforms"
+  );
   const out: BranchContext[] = [];
   for (const inp of inputs) {
     const ctx = cloneCtx(inp);
@@ -992,27 +1001,32 @@ const handlePublish: NodeHandler = async ({ inputs, config, log }) => {
       out.push(ctx);
       continue;
     }
-    const publisher = getPublisher(ctx.platform ?? "instagram");
-    if (!publisher) {
-      log(`Publish: no publisher for platform=${ctx.platform}`);
-      out.push(ctx);
-      continue;
-    }
-    try {
-      const result = await publisher({
-        itemId: `${ctx.platform}-${ctx.language ?? "en"}-${ctx.templateId ?? "?"}`,
-        platform: (ctx.platform === "tiktok"
-          ? "instagram"
-          : (ctx.platform as "instagram" | "facebook" | "x" | "weibo" | "email")),
-        caption: ctx.copy?.caption,
-        hashtags: (ctx.copy?.hashtags ?? []).join(" "),
-        imageUrl: ctx.imagePath ?? null,
-        videoUrl: ctx.videoPath ?? null,
-      });
-      ctx.meta.publish = result;
-      log(`Publish ${ctx.platform} → ${result.postId}${result.stub ? " (stub)" : ""}`);
-    } catch (e) {
-      log(`Publish failed for ${ctx.platform}: ${(e as Error).message}`);
+    const platform = ctx.platform ?? "instagram";
+    const itemId = `${platform}-${ctx.language ?? "en"}-${ctx.templateId ?? "?"}`;
+    // The workflow Publish node runs BEFORE items are persisted, so it cannot
+    // create PublishJob rows. Weibo/email publish inline (synchronous stub).
+    // upload-post platforms are deferred to the schedule worker / "Publish
+    // now" button which operate on persisted items with full async tracking.
+    if (isSeparatePlatform(platform)) {
+      try {
+        const result = await publishSeparate({
+          itemId,
+          platform,
+          caption: ctx.copy?.caption,
+          hashtags: (ctx.copy?.hashtags ?? []).join(" "),
+          imageUrl: ctx.imagePath ?? null,
+          videoUrl: ctx.videoPath ?? null,
+        });
+        ctx.meta.publish = result;
+        log(`Publish ${platform} → ${result.postId}${result.stub ? " (stub)" : ""}`);
+      } catch (e) {
+        log(`Publish failed for ${platform}: ${(e as Error).message}`);
+      }
+    } else if (isUploadPostPlatform(platform)) {
+      ctx.meta.publish = { deferred: true, reason: "upload-post async (persist then dispatch)" };
+      log(`Publish ${platform} deferred — dispatched after persist via schedule worker`);
+    } else {
+      log(`Publish: no publisher for platform=${platform}`);
     }
     out.push(ctx);
   }
@@ -1040,6 +1054,38 @@ const handleNotify: NodeHandler = async ({ inputs, log }) => {
   return inputs.map(cloneCtx);
 };
 
+/**
+ * SocialPlan node: runs the Social Marketing Agent to propose a publishing plan
+ * across platforms. The plan lands in `proposed` status for human review on the
+ * approval screen — this node never publishes directly.
+ */
+const handleSocialPlan: NodeHandler = async ({ inputs, config, log }) => {
+  const objective = asStr(config.objective, "");
+  const horizonDays = Number(config.horizonDays) || 7;
+  const maxPosts = Number(config.maxPosts) || 7;
+  const rawPlatforms = Array.isArray(config.platforms) ? (config.platforms as unknown[]) : [];
+  const platforms = rawPlatforms
+    .map((p) => String(p))
+    .filter(isPublishablePlatform) as PublishablePlatform[];
+
+  const result = await runSocialMarketingAgent({
+    objective: objective || undefined,
+    horizonDays,
+    maxPosts,
+    platforms: platforms.length ? platforms : undefined,
+  });
+  log(
+    `Social Marketing Agent proposed plan "${result.title}" with ${result.posts.length} post(s)` +
+      (result.call.stubbed ? " (stub mode)" : ""),
+    { planId: result.planId },
+  );
+  return inputs.map((ctx) => {
+    const next = cloneCtx(ctx);
+    next.meta = { ...next.meta, socialPlanId: result.planId };
+    return next;
+  });
+};
+
 export const nodeHandlers: Record<NodeType, NodeHandler> = {
   TriggerManual: handleManualTrigger,
   TriggerScheduled: handleScheduledTrigger,
@@ -1062,6 +1108,7 @@ export const nodeHandlers: Record<NodeType, NodeHandler> = {
   ApprovalGate: handleApprovalGate,
   Scheduler: handleScheduler,
   Publish: handlePublish,
+  SocialPlan: handleSocialPlan,
   Storage: handleStorage,
   Notify: handleNotify,
 };

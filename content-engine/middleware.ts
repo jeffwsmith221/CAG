@@ -11,6 +11,7 @@ const PROTECTED_API_PREFIXES = [
   "/api/content",
   "/api/templates",
   "/api/render",
+  "/api/social",
 ];
 
 // /admin/login is the only admin path that is NOT protected — it's how you
@@ -89,5 +90,6 @@ export const config = {
     "/api/templates/:path*",
     "/api/render/:path*",
     "/api/render",
+    "/api/social/:path*",
   ],
 };

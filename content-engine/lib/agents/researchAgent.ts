@@ -9,6 +9,7 @@ import {
   type SignalSource,
 } from "@/lib/agents/signalSources";
 import type { Language, Platform } from "@/lib/agents/brandVoice";
+import { ALL_PLATFORMS } from "@/lib/integrations/platforms";
 
 export interface ResearchContext {
   /** Optional steering topic — narrows the agent toward a theme. */
@@ -53,15 +54,7 @@ export interface ResearchResult {
   call: AgentCall;
 }
 
-const PLATFORM_VALUES = [
-  "instagram",
-  "tiktok",
-  "facebook",
-  "x",
-  "weibo",
-  "email",
-  "video",
-] as const;
+const PLATFORM_VALUES = ALL_PLATFORMS;
 
 const scoresSchema = z.object({
   timeliness: z.number().min(0).max(10),

@@ -896,6 +896,46 @@ async function main() {
   }
   console.log(`  Brand assets: ${assets.length}`);
 
+  // Sample social account (upload-post profile mapping). Demonstrates the
+  // connections admin without assuming any live credentials.
+  const socialAccounts = [
+    {
+      platform: "instagram",
+      displayName: "Cagliari Calcio — Instagram",
+      profile: "cagliaricalcio",
+      externalId: null as string | null,
+    },
+    {
+      platform: "facebook",
+      displayName: "Cagliari Calcio — Facebook",
+      profile: "cagliaricalcio",
+      externalId: null as string | null,
+    },
+    {
+      platform: "x",
+      displayName: "Cagliari Calcio — X",
+      profile: "CagliariCalcio",
+      externalId: null as string | null,
+    },
+  ];
+  for (const acc of socialAccounts) {
+    const existing = await prisma.socialAccount.findFirst({
+      where: { platform: acc.platform, profile: acc.profile },
+    });
+    if (!existing) {
+      await prisma.socialAccount.create({
+        data: {
+          platform: acc.platform,
+          displayName: acc.displayName,
+          profile: acc.profile,
+          externalId: acc.externalId,
+          active: true,
+        },
+      });
+    }
+  }
+  console.log(`  Social accounts: ${socialAccounts.length}`);
+
   console.log("Done.");
 }
 
