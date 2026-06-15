@@ -18,3 +18,9 @@ id = "rwujE18FJVI8nSEZyrnmG"
 uri = "file://presentation/Cagliari-Feature-Status-QA-Report.md"
 type = "text"
 title = "Feature Status & QA Report (Markdown)"
+
+[[outputs]]
+id = "f6jsfOznHCo5Zacp_U8KZ"
+uri = "file://exports/cagliari-social-accounts.md"
+type = "text"
+title = "Cagliari Social Accounts & Follower Counts"
