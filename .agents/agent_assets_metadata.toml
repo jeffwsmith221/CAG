@@ -36,3 +36,15 @@ id = "ppPwrmUYsJ7He9rUYfO0E"
 uri = "file://exports/cagliari-platform-overview.docx"
 type = "word_document"
 title = "Cagliari Platform Overview (Word)"
+
+[[outputs]]
+id = "YEFPDN0orhKz8I35cjmM2"
+uri = "file://exports/cagliari-security-hardening.docx"
+type = "word_document"
+title = "Enterprise Hardening Review (Word)"
+
+[[outputs]]
+id = "RYFyCPF2j4Nwo3z2za0g9"
+uri = "file://exports/cagliari-security-hardening.md"
+type = "text"
+title = "Enterprise Hardening Review (Markdown)"
