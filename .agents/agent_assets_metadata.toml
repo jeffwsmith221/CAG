@@ -24,3 +24,9 @@ id = "f6jsfOznHCo5Zacp_U8KZ"
 uri = "file://exports/cagliari-social-accounts.md"
 type = "text"
 title = "Cagliari Social Accounts & Follower Counts"
+
+[[outputs]]
+id = "ezJfjRrcWcezwYMCB3Dj9"
+uri = "file://exports/cagliari-platform-overview.md"
+type = "text"
+title = "Cagliari Platform — Build & Capability Overview"
