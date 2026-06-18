@@ -30,3 +30,9 @@ id = "ezJfjRrcWcezwYMCB3Dj9"
 uri = "file://exports/cagliari-platform-overview.md"
 type = "text"
 title = "Cagliari Platform — Build & Capability Overview"
+
+[[outputs]]
+id = "ppPwrmUYsJ7He9rUYfO0E"
+uri = "file://exports/cagliari-platform-overview.docx"
+type = "word_document"
+title = "Cagliari Platform Overview (Word)"
