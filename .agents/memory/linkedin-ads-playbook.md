@@ -26,7 +26,7 @@ Order of precedence:
 
 | Field | Value |
 |---|---|
-| Advertiser (whose ads these are) | `<<FILL — DAIS, Cagliari Calcio, or both as separate accounts>>` |
+| Advertiser (whose ads these are) | **DAIS** (confirmed 2026-08-05). Not Cagliari — Cagliari is a client/product context in this repo, not the advertiser. |
 | LinkedIn Ad Account ID(s) | `<<FILL>>` |
 | Currency | `<<FILL>>` |
 | Billing owner | `<<FILL>>` |
@@ -218,13 +218,36 @@ weekly optimization read, monthly structural review.
   and scope names against LinkedIn's live developer documentation before building —
   do not build against the shapes described from memory here.
 
+## Browser automation is not a workaround (checked 2026-08-05)
+
+Asked whether the agent could drive Campaign Manager in a browser after the owner
+logs in. It cannot, for three independent reasons — do not re-litigate this:
+
+1. **The browser is agent-side.** Chromium exists at `/opt/pw-browsers/chromium`
+   but runs in an ephemeral container with `DISPLAY` unset. The owner's
+   authenticated session lives in the owner's browser on the owner's machine;
+   there is no mechanism to transfer it. "I'll log in first" does not reach here.
+2. **LinkedIn is blocked by network policy.** `www.linkedin.com:443` and
+   `api.linkedin.com:443` both return `403` to CONNECT at the agent proxy
+   (confirmed via `$HTTPS_PROXY/__agentproxy/status` relay failures). Not a TLS
+   or config issue — a policy denial. Would need the environment's network policy
+   changed to allowlist LinkedIn.
+3. **Credential sharing is off the table.** Never accept LinkedIn account
+   credentials. It would also fail on MFA and datacenter-IP login flagging, and
+   automated access to Campaign Manager runs against LinkedIn's User Agreement —
+   risking account restriction.
+
+Even if all three were solved, scraping the UI is worse input than the CSV export:
+brittle against UI changes, no durable history, and it yields screenshots when the
+work needs diffable numbers.
+
 **Therefore:** until an integration exists, this playbook operates in
 export-and-analyze mode. That is a real working mode, not a stopgap — it just means
 the loop closes through you rather than through an API call.
 
 # 11. Open questions blocking full operation
 
-1. Whose ads: DAIS's or Cagliari's? Different funnels, different everything.
+1. ~~Whose ads: DAIS's or Cagliari's?~~ **Answered: DAIS.**
 2. What is the conversion event, and is it actually tracked today?
 3. What is the maximum acceptable cost per qualified lead?
 4. Is anything running right now, or is this from scratch?
